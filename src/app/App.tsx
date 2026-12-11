@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Moon } from 'lucide-react';
 import { type FingerboardMarker, type LabelSystem, type NoteInfo, selfTest } from '../lib/celloData';
 import { playMidi, setAudioPreferences } from '../lib/audio';
@@ -7,6 +7,7 @@ import { vibrate } from '../lib/haptics';
 import { useProgress } from '../store/useProgress';
 import { useSettings } from '../store/useSettings';
 import { FingerboardPage } from '../features/fingerboard/FingerboardPage';
+import type { MarkerOptions } from '../features/fingerboard/types';
 import { FinderPage } from '../features/finder/FinderPage';
 import { PracticePage } from '../features/practice/PracticePage';
 import { ScalesPage } from '../features/scales/ScalesPage';
@@ -40,11 +41,11 @@ export default function App() {
     }
   }, []);
 
-  const markerOptions = {
-    labelSystem: settings.labelSystem,
-    prefer: settings.accidental,
-    tonicPc: settings.tonicPc,
-  };
+  // 설정이 바뀔 때만 새 객체를 만든다. 지판의 마커 계산(useMemo)이 렌더마다 다시 돌지 않게 하려는 것.
+  const markerOptions = useMemo<MarkerOptions>(
+    () => ({ labelSystem: settings.labelSystem, prefer: settings.accidental, tonicPc: settings.tonicPc }),
+    [settings.labelSystem, settings.accidental, settings.tonicPc],
+  );
 
   const handleMarker = async (marker: FingerboardMarker) => {
     setSelectedInfo(marker.info);
