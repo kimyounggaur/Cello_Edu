@@ -1,0 +1,435 @@
+[
+  {
+    "id": "C-0",
+    "x": 72,
+    "y": 72,
+    "label": "C현 개방현 · C2 · C",
+    "midi": 36,
+    "pc": 0,
+    "natural": true,
+    "placements": []
+  },
+  {
+    "id": "C-1",
+    "x": 72,
+    "y": 128.286,
+    "label": "C현 1번 손가락 · Db2 · Db",
+    "midi": 37,
+    "pc": 1,
+    "natural": false,
+    "placements": [
+      "C-half-1"
+    ]
+  },
+  {
+    "id": "C-2",
+    "x": 72,
+    "y": 184.571,
+    "label": "C현 2번 손가락 · D2 · D",
+    "midi": 38,
+    "pc": 2,
+    "natural": true,
+    "placements": [
+      "C-half-2",
+      "C-p1-1"
+    ]
+  },
+  {
+    "id": "C-3",
+    "x": 72,
+    "y": 240.857,
+    "label": "C현 3번 손가락 · Eb2 · Eb",
+    "midi": 39,
+    "pc": 3,
+    "natural": false,
+    "placements": [
+      "C-half-3",
+      "C-p1-2",
+      "C-p2-1"
+    ]
+  },
+  {
+    "id": "C-4",
+    "x": 72,
+    "y": 297.143,
+    "label": "C현 4번 손가락 · E2 · E",
+    "midi": 40,
+    "pc": 4,
+    "natural": true,
+    "placements": [
+      "C-half-4",
+      "C-p1-3",
+      "C-p2-2"
+    ]
+  },
+  {
+    "id": "C-5",
+    "x": 72,
+    "y": 353.429,
+    "label": "C현 4번 손가락 · F2 · F",
+    "midi": 41,
+    "pc": 5,
+    "natural": true,
+    "placements": [
+      "C-p1-4",
+      "C-p2-3",
+      "C-p3-1"
+    ]
+  },
+  {
+    "id": "C-6",
+    "x": 72,
+    "y": 409.714,
+    "label": "C현 4번 손가락 · Gb2 · Gb",
+    "midi": 42,
+    "pc": 6,
+    "natural": false,
+    "placements": [
+      "C-p2-4",
+      "C-p3-2"
+    ]
+  },
+  {
+    "id": "C-7",
+    "x": 72,
+    "y": 466,
+    "label": "C현 3번 손가락 · G2 · G",
+    "midi": 43,
+    "pc": 7,
+    "natural": true,
+    "placements": [
+      "C-p3-3",
+      "C-p4-1"
+    ]
+  },
+  {
+    "id": "G-0",
+    "x": 144,
+    "y": 72,
+    "label": "G현 개방현 · G2 · G",
+    "midi": 43,
+    "pc": 7,
+    "natural": true,
+    "placements": [
+      "C-p3-3",
+      "C-p4-1"
+    ]
+  },
+  {
+    "id": "G-1",
+    "x": 144,
+    "y": 128.286,
+    "label": "G현 1번 손가락 · Ab2 · Ab",
+    "midi": 44,
+    "pc": 8,
+    "natural": false,
+    "placements": [
+      "G-half-1",
+      "C-p3-4",
+      "C-p4-2"
+    ]
+  },
+  {
+    "id": "G-2",
+    "x": 144,
+    "y": 184.571,
+    "label": "G현 2번 손가락 · A2 · A",
+    "midi": 45,
+    "pc": 9,
+    "natural": true,
+    "placements": [
+      "G-half-2",
+      "G-p1-1",
+      "C-p4-3"
+    ]
+  },
+  {
+    "id": "G-3",
+    "x": 144,
+    "y": 240.857,
+    "label": "G현 3번 손가락 · Bb2 · Bb",
+    "midi": 46,
+    "pc": 10,
+    "natural": false,
+    "placements": [
+      "G-half-3",
+      "G-p1-2",
+      "G-p2-1",
+      "C-p4-4"
+    ]
+  },
+  {
+    "id": "G-4",
+    "x": 144,
+    "y": 297.143,
+    "label": "G현 4번 손가락 · B2 · B",
+    "midi": 47,
+    "pc": 11,
+    "natural": true,
+    "placements": [
+      "G-half-4",
+      "G-p1-3",
+      "G-p2-2"
+    ]
+  },
+  {
+    "id": "G-5",
+    "x": 144,
+    "y": 353.429,
+    "label": "G현 4번 손가락 · C3 · C",
+    "midi": 48,
+    "pc": 0,
+    "natural": true,
+    "placements": [
+      "G-p1-4",
+      "G-p2-3",
+      "G-p3-1"
+    ]
+  },
+  {
+    "id": "G-6",
+    "x": 144,
+    "y": 409.714,
+    "label": "G현 4번 손가락 · Db3 · Db",
+    "midi": 49,
+    "pc": 1,
+    "natural": false,
+    "placements": [
+      "G-p2-4",
+      "G-p3-2"
+    ]
+  },
+  {
+    "id": "G-7",
+    "x": 144,
+    "y": 466,
+    "label": "G현 3번 손가락 · D3 · D",
+    "midi": 50,
+    "pc": 2,
+    "natural": true,
+    "placements": [
+      "G-p3-3",
+      "G-p4-1"
+    ]
+  },
+  {
+    "id": "D-0",
+    "x": 216,
+    "y": 72,
+    "label": "D현 개방현 · D3 · D",
+    "midi": 50,
+    "pc": 2,
+    "natural": true,
+    "placements": [
+      "G-p3-3",
+      "G-p4-1"
+    ]
+  },
+  {
+    "id": "D-1",
+    "x": 216,
+    "y": 128.286,
+    "label": "D현 1번 손가락 · Eb3 · Eb",
+    "midi": 51,
+    "pc": 3,
+    "natural": false,
+    "placements": [
+      "D-half-1",
+      "G-p3-4",
+      "G-p4-2"
+    ]
+  },
+  {
+    "id": "D-2",
+    "x": 216,
+    "y": 184.571,
+    "label": "D현 2번 손가락 · E3 · E",
+    "midi": 52,
+    "pc": 4,
+    "natural": true,
+    "placements": [
+      "D-half-2",
+      "D-p1-1",
+      "G-p4-3"
+    ]
+  },
+  {
+    "id": "D-3",
+    "x": 216,
+    "y": 240.857,
+    "label": "D현 3번 손가락 · F3 · F",
+    "midi": 53,
+    "pc": 5,
+    "natural": true,
+    "placements": [
+      "D-half-3",
+      "D-p1-2",
+      "D-p2-1",
+      "G-p4-4"
+    ]
+  },
+  {
+    "id": "D-4",
+    "x": 216,
+    "y": 297.143,
+    "label": "D현 4번 손가락 · Gb3 · Gb",
+    "midi": 54,
+    "pc": 6,
+    "natural": false,
+    "placements": [
+      "D-half-4",
+      "D-p1-3",
+      "D-p2-2"
+    ]
+  },
+  {
+    "id": "D-5",
+    "x": 216,
+    "y": 353.429,
+    "label": "D현 4번 손가락 · G3 · G",
+    "midi": 55,
+    "pc": 7,
+    "natural": true,
+    "placements": [
+      "D-p1-4",
+      "D-p2-3",
+      "D-p3-1"
+    ]
+  },
+  {
+    "id": "D-6",
+    "x": 216,
+    "y": 409.714,
+    "label": "D현 4번 손가락 · Ab3 · Ab",
+    "midi": 56,
+    "pc": 8,
+    "natural": false,
+    "placements": [
+      "D-p2-4",
+      "D-p3-2"
+    ]
+  },
+  {
+    "id": "D-7",
+    "x": 216,
+    "y": 466,
+    "label": "D현 3번 손가락 · A3 · A",
+    "midi": 57,
+    "pc": 9,
+    "natural": true,
+    "placements": [
+      "D-p3-3",
+      "D-p4-1"
+    ]
+  },
+  {
+    "id": "A-0",
+    "x": 288,
+    "y": 72,
+    "label": "A현 개방현 · A3 · A",
+    "midi": 57,
+    "pc": 9,
+    "natural": true,
+    "placements": [
+      "D-p3-3",
+      "D-p4-1"
+    ]
+  },
+  {
+    "id": "A-1",
+    "x": 288,
+    "y": 128.286,
+    "label": "A현 1번 손가락 · Bb3 · Bb",
+    "midi": 58,
+    "pc": 10,
+    "natural": false,
+    "placements": [
+      "A-half-1",
+      "D-p3-4",
+      "D-p4-2"
+    ]
+  },
+  {
+    "id": "A-2",
+    "x": 288,
+    "y": 184.571,
+    "label": "A현 2번 손가락 · B3 · B",
+    "midi": 59,
+    "pc": 11,
+    "natural": true,
+    "placements": [
+      "A-half-2",
+      "A-p1-1",
+      "D-p4-3"
+    ]
+  },
+  {
+    "id": "A-3",
+    "x": 288,
+    "y": 240.857,
+    "label": "A현 3번 손가락 · C4 · C",
+    "midi": 60,
+    "pc": 0,
+    "natural": true,
+    "placements": [
+      "A-half-3",
+      "A-p1-2",
+      "A-p2-1",
+      "D-p4-4"
+    ]
+  },
+  {
+    "id": "A-4",
+    "x": 288,
+    "y": 297.143,
+    "label": "A현 4번 손가락 · Db4 · Db",
+    "midi": 61,
+    "pc": 1,
+    "natural": false,
+    "placements": [
+      "A-half-4",
+      "A-p1-3",
+      "A-p2-2"
+    ]
+  },
+  {
+    "id": "A-5",
+    "x": 288,
+    "y": 353.429,
+    "label": "A현 4번 손가락 · D4 · D",
+    "midi": 62,
+    "pc": 2,
+    "natural": true,
+    "placements": [
+      "A-p1-4",
+      "A-p2-3",
+      "A-p3-1"
+    ]
+  },
+  {
+    "id": "A-6",
+    "x": 288,
+    "y": 409.714,
+    "label": "A현 4번 손가락 · Eb4 · Eb",
+    "midi": 63,
+    "pc": 3,
+    "natural": false,
+    "placements": [
+      "A-p2-4",
+      "A-p3-2"
+    ]
+  },
+  {
+    "id": "A-7",
+    "x": 288,
+    "y": 466,
+    "label": "A현 3번 손가락 · E4 · E",
+    "midi": 64,
+    "pc": 4,
+    "natural": true,
+    "placements": [
+      "A-p3-3",
+      "A-p4-1"
+    ]
+  }
+]

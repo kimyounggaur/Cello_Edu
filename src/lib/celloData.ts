@@ -166,7 +166,8 @@ export function displayName(
   const natural = picked[0];
 
   if (system === 'en') return note.isNatural ? note.sharp : picked;
-  if (system === 'koLetter') return note.isNatural ? KO_LETTER[note.sharp] : `${KO_LETTER[natural]}${prefer === 'sharp' ? '♯' : '♭'}`;
+  if (system === 'koLetter')
+    return note.isNatural ? KO_LETTER[note.sharp] : `${KO_LETTER[natural]}${prefer === 'sharp' ? '♯' : '♭'}`;
   if (system === 'solfegeFixed') {
     return note.isNatural ? SOLFEGE_FIXED[note.sharp] : `${SOLFEGE_FIXED[natural]}${prefer === 'sharp' ? '♯' : '♭'}`;
   }
@@ -179,7 +180,14 @@ export function placementsForMidi(targetMidi: number): Placement[] {
     for (const position of POSITIONS) {
       for (const finger of [1, 2, 3, 4] as const) {
         const midi = midiFor(string, position, finger);
-        if (midi === targetMidi) placements.push({ string: string.id, position: position.id, finger, semitone: semitoneFor(position, finger), midi });
+        if (midi === targetMidi)
+          placements.push({
+            string: string.id,
+            position: position.id,
+            finger,
+            semitone: semitoneFor(position, finger),
+            midi,
+          });
       }
     }
   }
@@ -205,7 +213,13 @@ export function placementsForPc(pc: number): Placement[] {
       for (const finger of [1, 2, 3, 4] as const) {
         const midi = midiFor(string, position, finger);
         if (normalizePc(midi) === target) {
-          placements.push({ string: string.id, position: position.id, finger, semitone: semitoneFor(position, finger), midi });
+          placements.push({
+            string: string.id,
+            position: position.id,
+            finger,
+            semitone: semitoneFor(position, finger),
+            midi,
+          });
         }
       }
     }
@@ -263,19 +277,30 @@ export function placementToNoteInfo(
   };
 }
 
-export function noteInfoAt(stringId: StringId, semitone: number, opts: { labelSystem?: LabelSystem; prefer?: AccidentalPreference; tonicPc?: number } = {}) {
+export function noteInfoAt(
+  stringId: StringId,
+  semitone: number,
+  opts: { labelSystem?: LabelSystem; prefer?: AccidentalPreference; tonicPc?: number } = {},
+) {
   const string = stringById(stringId);
   const midi = midiAt(string, semitone);
   const exact = semitone === 0 ? undefined : placementsForMidi(midi)[0];
   const placement: AnyPlacement =
     semitone === 0
       ? { string: stringId, position: 'open', finger: 0, semitone: 0, midi: string.midi }
-      : exact ?? { string: stringId, position: 'p1', finger: 1, semitone, midi };
+      : (exact ?? { string: stringId, position: 'p1', finger: 1, semitone, midi });
   return placementToNoteInfo(placement, opts);
 }
 
 export function fingerboardMarkers(
-  opts: { maxSemitone?: number; width?: number; height?: number; labelSystem?: LabelSystem; prefer?: AccidentalPreference; tonicPc?: number } = {},
+  opts: {
+    maxSemitone?: number;
+    width?: number;
+    height?: number;
+    labelSystem?: LabelSystem;
+    prefer?: AccidentalPreference;
+    tonicPc?: number;
+  } = {},
 ): FingerboardMarker[] {
   const width = opts.width ?? 360;
   const height = opts.height ?? 620;
@@ -373,7 +398,8 @@ export function selfTest(): { ok: boolean; logs: string[] } {
       const note = noteFor(stringById(stringId), positionById(positionId), finger);
       return note.isNatural ? note.sharp : `${note.sharp}/${note.flat}`;
     });
-  const equals = (actual: string[], expected: string[]) => actual.length === expected.length && actual.every((item, index) => item === expected[index]);
+  const equals = (actual: string[], expected: string[]) =>
+    actual.length === expected.length && actual.every((item, index) => item === expected[index]);
   const checks = [
     ['½ A', frame('A', 'half'), ['A#/Bb', 'B', 'C', 'C#/Db']],
     ['I G', frame('G', 'p1'), ['A', 'A#/Bb', 'B', 'C']],

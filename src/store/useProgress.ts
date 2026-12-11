@@ -31,7 +31,9 @@ export const useProgress = create<ProgressState>()(
         })),
       completeLesson: (lessonId) =>
         set((state) => ({
-          completedLessons: state.completedLessons.includes(lessonId) ? state.completedLessons : [...state.completedLessons, lessonId],
+          completedLessons: state.completedLessons.includes(lessonId)
+            ? state.completedLessons
+            : [...state.completedLessons, lessonId],
         })),
       reset: () => set({ attempts: [], streak: 0, completedLessons: [] }),
     }),

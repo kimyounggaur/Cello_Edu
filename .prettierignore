@@ -1,0 +1,10 @@
+dist
+node_modules
+coverage
+package-lock.json
+01 Source
+docs/spec
+public/hands
+public/models
+**/__golden__
+src/data/hands/manifest.json

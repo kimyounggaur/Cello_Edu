@@ -243,7 +243,9 @@ button {
   background:
     radial-gradient(72% 46% at 50% 72%, rgba(196, 105, 31, 0.22), transparent 70%),
     linear-gradient(180deg, rgba(25, 19, 14, 0.94), rgba(9, 7, 6, 0.86));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 20px 42px rgba(0, 0, 0, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 20px 42px rgba(0, 0, 0, 0.24);
   touch-action: pan-x pinch-zoom;
 }
 
@@ -260,7 +262,9 @@ button {
 }
 
 .note-dot {
-  transition: transform 120ms ease, stroke-width 120ms ease;
+  transition:
+    transform 120ms ease,
+    stroke-width 120ms ease;
 }
 
 g[role='button']:focus-visible .note-dot,
@@ -370,6 +374,9 @@ g[role='button']:hover .note-dot {
   bottom: 0;
   z-index: 40;
   max-height: 45vh;
+  max-height: 45dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 10px 16px calc(18px + var(--safe-bottom));
   border: 1px solid rgba(230, 203, 126, 0.34);
   border-bottom: 0;

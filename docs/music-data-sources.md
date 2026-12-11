@@ -5,7 +5,7 @@
 - `01 Source/첼로_표준_운지법(Gemini).html`
 - `01 Source/첼로_표준_운지법(Claude).html`
 - `01 Source/첼로_표준_운지법(Chat_GPT).html`
-- `첼로운지법_마스터프롬프트_통합본(오퍼스48).md`
+- `docs/spec/첼로운지법_마스터프롬프트_통합본(오퍼스48).md`
 
 ## 앱에 반영한 공통 결론
 

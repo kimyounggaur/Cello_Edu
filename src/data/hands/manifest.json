@@ -1,0 +1,2083 @@
+{
+  "version": 1,
+  "tuning": "C2 G2 D3 A3",
+  "stringLengthMm": 695,
+  "placements": [
+    {
+      "id": "C-open-0",
+      "string": "C",
+      "position": "open",
+      "finger": 0,
+      "semitone": 0,
+      "midi": 36,
+      "frequencyHz": 65.41,
+      "scientific": "C2",
+      "solfegeFixed": "도",
+      "koLetter": "다",
+      "stringKo": "C현",
+      "positionKo": "개방현",
+      "fingerKo": "개방현",
+      "pressingFingers": [],
+      "hoveringFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": null,
+      "glbBytes": 1146348
+    },
+    {
+      "id": "C-half-1",
+      "string": "C",
+      "position": "half",
+      "finger": 1,
+      "semitone": 1,
+      "midi": 37,
+      "frequencyHz": 69.3,
+      "scientific": "C#2/Db2",
+      "solfegeFixed": "도♯/레♭",
+      "koLetter": "다♯/라♭",
+      "stringKo": "C현",
+      "positionKo": "하프 포지션(½)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.01,
+      "glbBytes": 1146544
+    },
+    {
+      "id": "C-half-2",
+      "string": "C",
+      "position": "half",
+      "finger": 2,
+      "semitone": 2,
+      "midi": 38,
+      "frequencyHz": 73.42,
+      "scientific": "D2",
+      "solfegeFixed": "레",
+      "koLetter": "라",
+      "stringKo": "C현",
+      "positionKo": "하프 포지션(½)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.01,
+      "glbBytes": 1146624
+    },
+    {
+      "id": "C-half-3",
+      "string": "C",
+      "position": "half",
+      "finger": 3,
+      "semitone": 3,
+      "midi": 39,
+      "frequencyHz": 77.78,
+      "scientific": "D#2/Eb2",
+      "solfegeFixed": "레♯/미♭",
+      "koLetter": "라♯/마♭",
+      "stringKo": "C현",
+      "positionKo": "하프 포지션(½)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0.03,
+      "glbBytes": 1146740
+    },
+    {
+      "id": "C-half-4",
+      "string": "C",
+      "position": "half",
+      "finger": 4,
+      "semitone": 4,
+      "midi": 40,
+      "frequencyHz": 82.41,
+      "scientific": "E2",
+      "solfegeFixed": "미",
+      "koLetter": "마",
+      "stringKo": "C현",
+      "positionKo": "하프 포지션(½)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0.03,
+      "glbBytes": 1146712
+    },
+    {
+      "id": "C-p1-1",
+      "string": "C",
+      "position": "p1",
+      "finger": 1,
+      "semitone": 2,
+      "midi": 38,
+      "frequencyHz": 73.42,
+      "scientific": "D2",
+      "solfegeFixed": "레",
+      "koLetter": "라",
+      "stringKo": "C현",
+      "positionKo": "1포지션(I)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.01,
+      "glbBytes": 1146460
+    },
+    {
+      "id": "C-p1-2",
+      "string": "C",
+      "position": "p1",
+      "finger": 2,
+      "semitone": 3,
+      "midi": 39,
+      "frequencyHz": 77.78,
+      "scientific": "D#2/Eb2",
+      "solfegeFixed": "레♯/미♭",
+      "koLetter": "라♯/마♭",
+      "stringKo": "C현",
+      "positionKo": "1포지션(I)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.01,
+      "glbBytes": 1146548
+    },
+    {
+      "id": "C-p1-3",
+      "string": "C",
+      "position": "p1",
+      "finger": 3,
+      "semitone": 4,
+      "midi": 40,
+      "frequencyHz": 82.41,
+      "scientific": "E2",
+      "solfegeFixed": "미",
+      "koLetter": "마",
+      "stringKo": "C현",
+      "positionKo": "1포지션(I)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0.02,
+      "glbBytes": 1146424
+    },
+    {
+      "id": "C-p1-4",
+      "string": "C",
+      "position": "p1",
+      "finger": 4,
+      "semitone": 5,
+      "midi": 41,
+      "frequencyHz": 87.31,
+      "scientific": "F2",
+      "solfegeFixed": "파",
+      "koLetter": "바",
+      "stringKo": "C현",
+      "positionKo": "1포지션(I)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0.03,
+      "glbBytes": 1146560
+    },
+    {
+      "id": "C-p2-1",
+      "string": "C",
+      "position": "p2",
+      "finger": 1,
+      "semitone": 3,
+      "midi": 39,
+      "frequencyHz": 77.78,
+      "scientific": "D#2/Eb2",
+      "solfegeFixed": "레♯/미♭",
+      "koLetter": "라♯/마♭",
+      "stringKo": "C현",
+      "positionKo": "2포지션(II)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.01,
+      "glbBytes": 1146628
+    },
+    {
+      "id": "C-p2-2",
+      "string": "C",
+      "position": "p2",
+      "finger": 2,
+      "semitone": 4,
+      "midi": 40,
+      "frequencyHz": 82.41,
+      "scientific": "E2",
+      "solfegeFixed": "미",
+      "koLetter": "마",
+      "stringKo": "C현",
+      "positionKo": "2포지션(II)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.01,
+      "glbBytes": 1146608
+    },
+    {
+      "id": "C-p2-3",
+      "string": "C",
+      "position": "p2",
+      "finger": 3,
+      "semitone": 5,
+      "midi": 41,
+      "frequencyHz": 87.31,
+      "scientific": "F2",
+      "solfegeFixed": "파",
+      "koLetter": "바",
+      "stringKo": "C현",
+      "positionKo": "2포지션(II)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0.02,
+      "glbBytes": 1146900
+    },
+    {
+      "id": "C-p2-4",
+      "string": "C",
+      "position": "p2",
+      "finger": 4,
+      "semitone": 6,
+      "midi": 42,
+      "frequencyHz": 92.5,
+      "scientific": "F#2/Gb2",
+      "solfegeFixed": "파♯/솔♭",
+      "koLetter": "바♯/사♭",
+      "stringKo": "C현",
+      "positionKo": "2포지션(II)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0.02,
+      "glbBytes": 1146960
+    },
+    {
+      "id": "C-p3-1",
+      "string": "C",
+      "position": "p3",
+      "finger": 1,
+      "semitone": 5,
+      "midi": 41,
+      "frequencyHz": 87.31,
+      "scientific": "F2",
+      "solfegeFixed": "파",
+      "koLetter": "바",
+      "stringKo": "C현",
+      "positionKo": "3포지션(III)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.01,
+      "glbBytes": 1146752
+    },
+    {
+      "id": "C-p3-2",
+      "string": "C",
+      "position": "p3",
+      "finger": 2,
+      "semitone": 6,
+      "midi": 42,
+      "frequencyHz": 92.5,
+      "scientific": "F#2/Gb2",
+      "solfegeFixed": "파♯/솔♭",
+      "koLetter": "바♯/사♭",
+      "stringKo": "C현",
+      "positionKo": "3포지션(III)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.01,
+      "glbBytes": 1146736
+    },
+    {
+      "id": "C-p3-3",
+      "string": "C",
+      "position": "p3",
+      "finger": 3,
+      "semitone": 7,
+      "midi": 43,
+      "frequencyHz": 98,
+      "scientific": "G2",
+      "solfegeFixed": "솔",
+      "koLetter": "사",
+      "stringKo": "C현",
+      "positionKo": "3포지션(III)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0.01,
+      "glbBytes": 1146928
+    },
+    {
+      "id": "C-p3-4",
+      "string": "C",
+      "position": "p3",
+      "finger": 4,
+      "semitone": 8,
+      "midi": 44,
+      "frequencyHz": 103.83,
+      "scientific": "G#2/Ab2",
+      "solfegeFixed": "솔♯/라♭",
+      "koLetter": "사♯/가♭",
+      "stringKo": "C현",
+      "positionKo": "3포지션(III)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0.01,
+      "glbBytes": 1147364
+    },
+    {
+      "id": "C-p4-1",
+      "string": "C",
+      "position": "p4",
+      "finger": 1,
+      "semitone": 7,
+      "midi": 43,
+      "frequencyHz": 98,
+      "scientific": "G2",
+      "solfegeFixed": "솔",
+      "koLetter": "사",
+      "stringKo": "C현",
+      "positionKo": "4포지션(IV)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.01,
+      "glbBytes": 1146776
+    },
+    {
+      "id": "C-p4-2",
+      "string": "C",
+      "position": "p4",
+      "finger": 2,
+      "semitone": 8,
+      "midi": 44,
+      "frequencyHz": 103.83,
+      "scientific": "G#2/Ab2",
+      "solfegeFixed": "솔♯/라♭",
+      "koLetter": "사♯/가♭",
+      "stringKo": "C현",
+      "positionKo": "4포지션(IV)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0,
+      "glbBytes": 1146356
+    },
+    {
+      "id": "C-p4-3",
+      "string": "C",
+      "position": "p4",
+      "finger": 3,
+      "semitone": 9,
+      "midi": 45,
+      "frequencyHz": 110,
+      "scientific": "A2",
+      "solfegeFixed": "라",
+      "koLetter": "가",
+      "stringKo": "C현",
+      "positionKo": "4포지션(IV)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0,
+      "glbBytes": 1146404
+    },
+    {
+      "id": "C-p4-4",
+      "string": "C",
+      "position": "p4",
+      "finger": 4,
+      "semitone": 10,
+      "midi": 46,
+      "frequencyHz": 116.54,
+      "scientific": "A#2/Bb2",
+      "solfegeFixed": "라♯/시♭",
+      "koLetter": "가♯/나♭",
+      "stringKo": "C현",
+      "positionKo": "4포지션(IV)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0,
+      "glbBytes": 1146576
+    },
+    {
+      "id": "G-open-0",
+      "string": "G",
+      "position": "open",
+      "finger": 0,
+      "semitone": 0,
+      "midi": 43,
+      "frequencyHz": 98,
+      "scientific": "G2",
+      "solfegeFixed": "솔",
+      "koLetter": "사",
+      "stringKo": "G현",
+      "positionKo": "개방현",
+      "fingerKo": "개방현",
+      "pressingFingers": [],
+      "hoveringFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": null,
+      "glbBytes": 1144756
+    },
+    {
+      "id": "G-half-1",
+      "string": "G",
+      "position": "half",
+      "finger": 1,
+      "semitone": 1,
+      "midi": 44,
+      "frequencyHz": 103.83,
+      "scientific": "G#2/Ab2",
+      "solfegeFixed": "솔♯/라♭",
+      "koLetter": "사♯/가♭",
+      "stringKo": "G현",
+      "positionKo": "하프 포지션(½)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.05,
+      "glbBytes": 1144688
+    },
+    {
+      "id": "G-half-2",
+      "string": "G",
+      "position": "half",
+      "finger": 2,
+      "semitone": 2,
+      "midi": 45,
+      "frequencyHz": 110,
+      "scientific": "A2",
+      "solfegeFixed": "라",
+      "koLetter": "가",
+      "stringKo": "G현",
+      "positionKo": "하프 포지션(½)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.17,
+      "glbBytes": 1144356
+    },
+    {
+      "id": "G-half-3",
+      "string": "G",
+      "position": "half",
+      "finger": 3,
+      "semitone": 3,
+      "midi": 46,
+      "frequencyHz": 116.54,
+      "scientific": "A#2/Bb2",
+      "solfegeFixed": "라♯/시♭",
+      "koLetter": "가♯/나♭",
+      "stringKo": "G현",
+      "positionKo": "하프 포지션(½)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0.15,
+      "glbBytes": 1144624
+    },
+    {
+      "id": "G-half-4",
+      "string": "G",
+      "position": "half",
+      "finger": 4,
+      "semitone": 4,
+      "midi": 47,
+      "frequencyHz": 123.47,
+      "scientific": "B2",
+      "solfegeFixed": "시",
+      "koLetter": "나",
+      "stringKo": "G현",
+      "positionKo": "하프 포지션(½)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0.26,
+      "glbBytes": 1144352
+    },
+    {
+      "id": "G-p1-1",
+      "string": "G",
+      "position": "p1",
+      "finger": 1,
+      "semitone": 2,
+      "midi": 45,
+      "frequencyHz": 110,
+      "scientific": "A2",
+      "solfegeFixed": "라",
+      "koLetter": "가",
+      "stringKo": "G현",
+      "positionKo": "1포지션(I)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.06,
+      "glbBytes": 1144680
+    },
+    {
+      "id": "G-p1-2",
+      "string": "G",
+      "position": "p1",
+      "finger": 2,
+      "semitone": 3,
+      "midi": 46,
+      "frequencyHz": 116.54,
+      "scientific": "A#2/Bb2",
+      "solfegeFixed": "라♯/시♭",
+      "koLetter": "가♯/나♭",
+      "stringKo": "G현",
+      "positionKo": "1포지션(I)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.17,
+      "glbBytes": 1144396
+    },
+    {
+      "id": "G-p1-3",
+      "string": "G",
+      "position": "p1",
+      "finger": 3,
+      "semitone": 4,
+      "midi": 47,
+      "frequencyHz": 123.47,
+      "scientific": "B2",
+      "solfegeFixed": "시",
+      "koLetter": "나",
+      "stringKo": "G현",
+      "positionKo": "1포지션(I)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0.17,
+      "glbBytes": 1144388
+    },
+    {
+      "id": "G-p1-4",
+      "string": "G",
+      "position": "p1",
+      "finger": 4,
+      "semitone": 5,
+      "midi": 48,
+      "frequencyHz": 130.81,
+      "scientific": "C3",
+      "solfegeFixed": "도",
+      "koLetter": "다",
+      "stringKo": "G현",
+      "positionKo": "1포지션(I)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0.15,
+      "glbBytes": 1144684
+    },
+    {
+      "id": "G-p2-1",
+      "string": "G",
+      "position": "p2",
+      "finger": 1,
+      "semitone": 3,
+      "midi": 46,
+      "frequencyHz": 116.54,
+      "scientific": "A#2/Bb2",
+      "solfegeFixed": "라♯/시♭",
+      "koLetter": "가♯/나♭",
+      "stringKo": "G현",
+      "positionKo": "2포지션(II)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.04,
+      "glbBytes": 1145020
+    },
+    {
+      "id": "G-p2-2",
+      "string": "G",
+      "position": "p2",
+      "finger": 2,
+      "semitone": 4,
+      "midi": 47,
+      "frequencyHz": 123.47,
+      "scientific": "B2",
+      "solfegeFixed": "시",
+      "koLetter": "나",
+      "stringKo": "G현",
+      "positionKo": "2포지션(II)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.16,
+      "glbBytes": 1145016
+    },
+    {
+      "id": "G-p2-3",
+      "string": "G",
+      "position": "p2",
+      "finger": 3,
+      "semitone": 5,
+      "midi": 48,
+      "frequencyHz": 130.81,
+      "scientific": "C3",
+      "solfegeFixed": "도",
+      "koLetter": "다",
+      "stringKo": "G현",
+      "positionKo": "2포지션(II)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0.17,
+      "glbBytes": 1144796
+    },
+    {
+      "id": "G-p2-4",
+      "string": "G",
+      "position": "p2",
+      "finger": 4,
+      "semitone": 6,
+      "midi": 49,
+      "frequencyHz": 138.59,
+      "scientific": "C#3/Db3",
+      "solfegeFixed": "도♯/레♭",
+      "koLetter": "다♯/라♭",
+      "stringKo": "G현",
+      "positionKo": "2포지션(II)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0.21,
+      "glbBytes": 1144808
+    },
+    {
+      "id": "G-p3-1",
+      "string": "G",
+      "position": "p3",
+      "finger": 1,
+      "semitone": 5,
+      "midi": 48,
+      "frequencyHz": 130.81,
+      "scientific": "C3",
+      "solfegeFixed": "도",
+      "koLetter": "다",
+      "stringKo": "G현",
+      "positionKo": "3포지션(III)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.01,
+      "glbBytes": 1145124
+    },
+    {
+      "id": "G-p3-2",
+      "string": "G",
+      "position": "p3",
+      "finger": 2,
+      "semitone": 6,
+      "midi": 49,
+      "frequencyHz": 138.59,
+      "scientific": "C#3/Db3",
+      "solfegeFixed": "도♯/레♭",
+      "koLetter": "다♯/라♭",
+      "stringKo": "G현",
+      "positionKo": "3포지션(III)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.1,
+      "glbBytes": 1145048
+    },
+    {
+      "id": "G-p3-3",
+      "string": "G",
+      "position": "p3",
+      "finger": 3,
+      "semitone": 7,
+      "midi": 50,
+      "frequencyHz": 146.83,
+      "scientific": "D3",
+      "solfegeFixed": "레",
+      "koLetter": "라",
+      "stringKo": "G현",
+      "positionKo": "3포지션(III)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0.07,
+      "glbBytes": 1144556
+    },
+    {
+      "id": "G-p3-4",
+      "string": "G",
+      "position": "p3",
+      "finger": 4,
+      "semitone": 8,
+      "midi": 51,
+      "frequencyHz": 155.56,
+      "scientific": "D#3/Eb3",
+      "solfegeFixed": "레♯/미♭",
+      "koLetter": "라♯/마♭",
+      "stringKo": "G현",
+      "positionKo": "3포지션(III)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0.18,
+      "glbBytes": 1144964
+    },
+    {
+      "id": "G-p4-1",
+      "string": "G",
+      "position": "p4",
+      "finger": 1,
+      "semitone": 7,
+      "midi": 50,
+      "frequencyHz": 146.83,
+      "scientific": "D3",
+      "solfegeFixed": "레",
+      "koLetter": "라",
+      "stringKo": "G현",
+      "positionKo": "4포지션(IV)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.01,
+      "glbBytes": 1144996
+    },
+    {
+      "id": "G-p4-2",
+      "string": "G",
+      "position": "p4",
+      "finger": 2,
+      "semitone": 8,
+      "midi": 51,
+      "frequencyHz": 155.56,
+      "scientific": "D#3/Eb3",
+      "solfegeFixed": "레♯/미♭",
+      "koLetter": "라♯/마♭",
+      "stringKo": "G현",
+      "positionKo": "4포지션(IV)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.05,
+      "glbBytes": 1144904
+    },
+    {
+      "id": "G-p4-3",
+      "string": "G",
+      "position": "p4",
+      "finger": 3,
+      "semitone": 9,
+      "midi": 52,
+      "frequencyHz": 164.81,
+      "scientific": "E3",
+      "solfegeFixed": "미",
+      "koLetter": "마",
+      "stringKo": "G현",
+      "positionKo": "4포지션(IV)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0.04,
+      "glbBytes": 1144740
+    },
+    {
+      "id": "G-p4-4",
+      "string": "G",
+      "position": "p4",
+      "finger": 4,
+      "semitone": 10,
+      "midi": 53,
+      "frequencyHz": 174.61,
+      "scientific": "F3",
+      "solfegeFixed": "파",
+      "koLetter": "바",
+      "stringKo": "G현",
+      "positionKo": "4포지션(IV)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0.05,
+      "glbBytes": 1144820
+    },
+    {
+      "id": "D-open-0",
+      "string": "D",
+      "position": "open",
+      "finger": 0,
+      "semitone": 0,
+      "midi": 50,
+      "frequencyHz": 146.83,
+      "scientific": "D3",
+      "solfegeFixed": "레",
+      "koLetter": "라",
+      "stringKo": "D현",
+      "positionKo": "개방현",
+      "fingerKo": "개방현",
+      "pressingFingers": [],
+      "hoveringFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": null,
+      "glbBytes": 1145820
+    },
+    {
+      "id": "D-half-1",
+      "string": "D",
+      "position": "half",
+      "finger": 1,
+      "semitone": 1,
+      "midi": 51,
+      "frequencyHz": 155.56,
+      "scientific": "D#3/Eb3",
+      "solfegeFixed": "레♯/미♭",
+      "koLetter": "라♯/마♭",
+      "stringKo": "D현",
+      "positionKo": "하프 포지션(½)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.06,
+      "glbBytes": 1145744
+    },
+    {
+      "id": "D-half-2",
+      "string": "D",
+      "position": "half",
+      "finger": 2,
+      "semitone": 2,
+      "midi": 52,
+      "frequencyHz": 164.81,
+      "scientific": "E3",
+      "solfegeFixed": "미",
+      "koLetter": "마",
+      "stringKo": "D현",
+      "positionKo": "하프 포지션(½)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.14,
+      "glbBytes": 1145312
+    },
+    {
+      "id": "D-half-3",
+      "string": "D",
+      "position": "half",
+      "finger": 3,
+      "semitone": 3,
+      "midi": 53,
+      "frequencyHz": 174.61,
+      "scientific": "F3",
+      "solfegeFixed": "파",
+      "koLetter": "바",
+      "stringKo": "D현",
+      "positionKo": "하프 포지션(½)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0.14,
+      "glbBytes": 1145288
+    },
+    {
+      "id": "D-half-4",
+      "string": "D",
+      "position": "half",
+      "finger": 4,
+      "semitone": 4,
+      "midi": 54,
+      "frequencyHz": 185,
+      "scientific": "F#3/Gb3",
+      "solfegeFixed": "파♯/솔♭",
+      "koLetter": "바♯/사♭",
+      "stringKo": "D현",
+      "positionKo": "하프 포지션(½)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0.2,
+      "glbBytes": 1144888
+    },
+    {
+      "id": "D-p1-1",
+      "string": "D",
+      "position": "p1",
+      "finger": 1,
+      "semitone": 2,
+      "midi": 52,
+      "frequencyHz": 164.81,
+      "scientific": "E3",
+      "solfegeFixed": "미",
+      "koLetter": "마",
+      "stringKo": "D현",
+      "positionKo": "1포지션(I)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.02,
+      "glbBytes": 1145748
+    },
+    {
+      "id": "D-p1-2",
+      "string": "D",
+      "position": "p1",
+      "finger": 2,
+      "semitone": 3,
+      "midi": 53,
+      "frequencyHz": 174.61,
+      "scientific": "F3",
+      "solfegeFixed": "파",
+      "koLetter": "바",
+      "stringKo": "D현",
+      "positionKo": "1포지션(I)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.16,
+      "glbBytes": 1145620
+    },
+    {
+      "id": "D-p1-3",
+      "string": "D",
+      "position": "p1",
+      "finger": 3,
+      "semitone": 4,
+      "midi": 54,
+      "frequencyHz": 185,
+      "scientific": "F#3/Gb3",
+      "solfegeFixed": "파♯/솔♭",
+      "koLetter": "바♯/사♭",
+      "stringKo": "D현",
+      "positionKo": "1포지션(I)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0.17,
+      "glbBytes": 1145204
+    },
+    {
+      "id": "D-p1-4",
+      "string": "D",
+      "position": "p1",
+      "finger": 4,
+      "semitone": 5,
+      "midi": 55,
+      "frequencyHz": 196,
+      "scientific": "G3",
+      "solfegeFixed": "솔",
+      "koLetter": "사",
+      "stringKo": "D현",
+      "positionKo": "1포지션(I)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0.14,
+      "glbBytes": 1145216
+    },
+    {
+      "id": "D-p2-1",
+      "string": "D",
+      "position": "p2",
+      "finger": 1,
+      "semitone": 3,
+      "midi": 53,
+      "frequencyHz": 174.61,
+      "scientific": "F3",
+      "solfegeFixed": "파",
+      "koLetter": "바",
+      "stringKo": "D현",
+      "positionKo": "2포지션(II)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.01,
+      "glbBytes": 1145764
+    },
+    {
+      "id": "D-p2-2",
+      "string": "D",
+      "position": "p2",
+      "finger": 2,
+      "semitone": 4,
+      "midi": 54,
+      "frequencyHz": 185,
+      "scientific": "F#3/Gb3",
+      "solfegeFixed": "파♯/솔♭",
+      "koLetter": "바♯/사♭",
+      "stringKo": "D현",
+      "positionKo": "2포지션(II)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.06,
+      "glbBytes": 1145872
+    },
+    {
+      "id": "D-p2-3",
+      "string": "D",
+      "position": "p2",
+      "finger": 3,
+      "semitone": 5,
+      "midi": 55,
+      "frequencyHz": 196,
+      "scientific": "G3",
+      "solfegeFixed": "솔",
+      "koLetter": "사",
+      "stringKo": "D현",
+      "positionKo": "2포지션(II)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0.14,
+      "glbBytes": 1145668
+    },
+    {
+      "id": "D-p2-4",
+      "string": "D",
+      "position": "p2",
+      "finger": 4,
+      "semitone": 6,
+      "midi": 56,
+      "frequencyHz": 207.65,
+      "scientific": "G#3/Ab3",
+      "solfegeFixed": "솔♯/라♭",
+      "koLetter": "사♯/가♭",
+      "stringKo": "D현",
+      "positionKo": "2포지션(II)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0.13,
+      "glbBytes": 1145600
+    },
+    {
+      "id": "D-p3-1",
+      "string": "D",
+      "position": "p3",
+      "finger": 1,
+      "semitone": 5,
+      "midi": 55,
+      "frequencyHz": 196,
+      "scientific": "G3",
+      "solfegeFixed": "솔",
+      "koLetter": "사",
+      "stringKo": "D현",
+      "positionKo": "3포지션(III)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.03,
+      "glbBytes": 1145824
+    },
+    {
+      "id": "D-p3-2",
+      "string": "D",
+      "position": "p3",
+      "finger": 2,
+      "semitone": 6,
+      "midi": 56,
+      "frequencyHz": 207.65,
+      "scientific": "G#3/Ab3",
+      "solfegeFixed": "솔♯/라♭",
+      "koLetter": "사♯/가♭",
+      "stringKo": "D현",
+      "positionKo": "3포지션(III)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.04,
+      "glbBytes": 1145856
+    },
+    {
+      "id": "D-p3-3",
+      "string": "D",
+      "position": "p3",
+      "finger": 3,
+      "semitone": 7,
+      "midi": 57,
+      "frequencyHz": 220,
+      "scientific": "A3",
+      "solfegeFixed": "라",
+      "koLetter": "가",
+      "stringKo": "D현",
+      "positionKo": "3포지션(III)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0.07,
+      "glbBytes": 1145368
+    },
+    {
+      "id": "D-p3-4",
+      "string": "D",
+      "position": "p3",
+      "finger": 4,
+      "semitone": 8,
+      "midi": 58,
+      "frequencyHz": 233.08,
+      "scientific": "A#3/Bb3",
+      "solfegeFixed": "라♯/시♭",
+      "koLetter": "가♯/나♭",
+      "stringKo": "D현",
+      "positionKo": "3포지션(III)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0.05,
+      "glbBytes": 1145552
+    },
+    {
+      "id": "D-p4-1",
+      "string": "D",
+      "position": "p4",
+      "finger": 1,
+      "semitone": 7,
+      "midi": 57,
+      "frequencyHz": 220,
+      "scientific": "A3",
+      "solfegeFixed": "라",
+      "koLetter": "가",
+      "stringKo": "D현",
+      "positionKo": "4포지션(IV)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.02,
+      "glbBytes": 1145880
+    },
+    {
+      "id": "D-p4-2",
+      "string": "D",
+      "position": "p4",
+      "finger": 2,
+      "semitone": 8,
+      "midi": 58,
+      "frequencyHz": 233.08,
+      "scientific": "A#3/Bb3",
+      "solfegeFixed": "라♯/시♭",
+      "koLetter": "가♯/나♭",
+      "stringKo": "D현",
+      "positionKo": "4포지션(IV)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.01,
+      "glbBytes": 1145812
+    },
+    {
+      "id": "D-p4-3",
+      "string": "D",
+      "position": "p4",
+      "finger": 3,
+      "semitone": 9,
+      "midi": 59,
+      "frequencyHz": 246.94,
+      "scientific": "B3",
+      "solfegeFixed": "시",
+      "koLetter": "나",
+      "stringKo": "D현",
+      "positionKo": "4포지션(IV)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0.02,
+      "glbBytes": 1145584
+    },
+    {
+      "id": "D-p4-4",
+      "string": "D",
+      "position": "p4",
+      "finger": 4,
+      "semitone": 10,
+      "midi": 60,
+      "frequencyHz": 261.63,
+      "scientific": "C4",
+      "solfegeFixed": "도",
+      "koLetter": "다",
+      "stringKo": "D현",
+      "positionKo": "4포지션(IV)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0.08,
+      "glbBytes": 1145792
+    },
+    {
+      "id": "A-open-0",
+      "string": "A",
+      "position": "open",
+      "finger": 0,
+      "semitone": 0,
+      "midi": 57,
+      "frequencyHz": 220,
+      "scientific": "A3",
+      "solfegeFixed": "라",
+      "koLetter": "가",
+      "stringKo": "A현",
+      "positionKo": "개방현",
+      "fingerKo": "개방현",
+      "pressingFingers": [],
+      "hoveringFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": null,
+      "glbBytes": 1146708
+    },
+    {
+      "id": "A-half-1",
+      "string": "A",
+      "position": "half",
+      "finger": 1,
+      "semitone": 1,
+      "midi": 58,
+      "frequencyHz": 233.08,
+      "scientific": "A#3/Bb3",
+      "solfegeFixed": "라♯/시♭",
+      "koLetter": "가♯/나♭",
+      "stringKo": "A현",
+      "positionKo": "하프 포지션(½)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.01,
+      "glbBytes": 1146696
+    },
+    {
+      "id": "A-half-2",
+      "string": "A",
+      "position": "half",
+      "finger": 2,
+      "semitone": 2,
+      "midi": 59,
+      "frequencyHz": 246.94,
+      "scientific": "B3",
+      "solfegeFixed": "시",
+      "koLetter": "나",
+      "stringKo": "A현",
+      "positionKo": "하프 포지션(½)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.16,
+      "glbBytes": 1146340
+    },
+    {
+      "id": "A-half-3",
+      "string": "A",
+      "position": "half",
+      "finger": 3,
+      "semitone": 3,
+      "midi": 60,
+      "frequencyHz": 261.63,
+      "scientific": "C4",
+      "solfegeFixed": "도",
+      "koLetter": "다",
+      "stringKo": "A현",
+      "positionKo": "하프 포지션(½)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0.13,
+      "glbBytes": 1146372
+    },
+    {
+      "id": "A-half-4",
+      "string": "A",
+      "position": "half",
+      "finger": 4,
+      "semitone": 4,
+      "midi": 61,
+      "frequencyHz": 277.18,
+      "scientific": "C#4/Db4",
+      "solfegeFixed": "도♯/레♭",
+      "koLetter": "다♯/라♭",
+      "stringKo": "A현",
+      "positionKo": "하프 포지션(½)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0.17,
+      "glbBytes": 1146224
+    },
+    {
+      "id": "A-p1-1",
+      "string": "A",
+      "position": "p1",
+      "finger": 1,
+      "semitone": 2,
+      "midi": 59,
+      "frequencyHz": 246.94,
+      "scientific": "B3",
+      "solfegeFixed": "시",
+      "koLetter": "나",
+      "stringKo": "A현",
+      "positionKo": "1포지션(I)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.02,
+      "glbBytes": 1146740
+    },
+    {
+      "id": "A-p1-2",
+      "string": "A",
+      "position": "p1",
+      "finger": 2,
+      "semitone": 3,
+      "midi": 60,
+      "frequencyHz": 261.63,
+      "scientific": "C4",
+      "solfegeFixed": "도",
+      "koLetter": "다",
+      "stringKo": "A현",
+      "positionKo": "1포지션(I)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.07,
+      "glbBytes": 1146792
+    },
+    {
+      "id": "A-p1-3",
+      "string": "A",
+      "position": "p1",
+      "finger": 3,
+      "semitone": 4,
+      "midi": 61,
+      "frequencyHz": 277.18,
+      "scientific": "C#4/Db4",
+      "solfegeFixed": "도♯/레♭",
+      "koLetter": "다♯/라♭",
+      "stringKo": "A현",
+      "positionKo": "1포지션(I)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0.11,
+      "glbBytes": 1146564
+    },
+    {
+      "id": "A-p1-4",
+      "string": "A",
+      "position": "p1",
+      "finger": 4,
+      "semitone": 5,
+      "midi": 62,
+      "frequencyHz": 293.66,
+      "scientific": "D4",
+      "solfegeFixed": "레",
+      "koLetter": "라",
+      "stringKo": "A현",
+      "positionKo": "1포지션(I)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0.09,
+      "glbBytes": 1146604
+    },
+    {
+      "id": "A-p2-1",
+      "string": "A",
+      "position": "p2",
+      "finger": 1,
+      "semitone": 3,
+      "midi": 60,
+      "frequencyHz": 261.63,
+      "scientific": "C4",
+      "solfegeFixed": "도",
+      "koLetter": "다",
+      "stringKo": "A현",
+      "positionKo": "2포지션(II)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.02,
+      "glbBytes": 1146856
+    },
+    {
+      "id": "A-p2-2",
+      "string": "A",
+      "position": "p2",
+      "finger": 2,
+      "semitone": 4,
+      "midi": 61,
+      "frequencyHz": 277.18,
+      "scientific": "C#4/Db4",
+      "solfegeFixed": "도♯/레♭",
+      "koLetter": "다♯/라♭",
+      "stringKo": "A현",
+      "positionKo": "2포지션(II)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.03,
+      "glbBytes": 1147024
+    },
+    {
+      "id": "A-p2-3",
+      "string": "A",
+      "position": "p2",
+      "finger": 3,
+      "semitone": 5,
+      "midi": 62,
+      "frequencyHz": 293.66,
+      "scientific": "D4",
+      "solfegeFixed": "레",
+      "koLetter": "라",
+      "stringKo": "A현",
+      "positionKo": "2포지션(II)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0.04,
+      "glbBytes": 1146796
+    },
+    {
+      "id": "A-p2-4",
+      "string": "A",
+      "position": "p2",
+      "finger": 4,
+      "semitone": 6,
+      "midi": 63,
+      "frequencyHz": 311.13,
+      "scientific": "D#4/Eb4",
+      "solfegeFixed": "레♯/미♭",
+      "koLetter": "라♯/마♭",
+      "stringKo": "A현",
+      "positionKo": "2포지션(II)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0.04,
+      "glbBytes": 1146840
+    },
+    {
+      "id": "A-p3-1",
+      "string": "A",
+      "position": "p3",
+      "finger": 1,
+      "semitone": 5,
+      "midi": 62,
+      "frequencyHz": 293.66,
+      "scientific": "D4",
+      "solfegeFixed": "레",
+      "koLetter": "라",
+      "stringKo": "A현",
+      "positionKo": "3포지션(III)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.02,
+      "glbBytes": 1147180
+    },
+    {
+      "id": "A-p3-2",
+      "string": "A",
+      "position": "p3",
+      "finger": 2,
+      "semitone": 6,
+      "midi": 63,
+      "frequencyHz": 311.13,
+      "scientific": "D#4/Eb4",
+      "solfegeFixed": "레♯/미♭",
+      "koLetter": "라♯/마♭",
+      "stringKo": "A현",
+      "positionKo": "3포지션(III)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.03,
+      "glbBytes": 1147340
+    },
+    {
+      "id": "A-p3-3",
+      "string": "A",
+      "position": "p3",
+      "finger": 3,
+      "semitone": 7,
+      "midi": 64,
+      "frequencyHz": 329.63,
+      "scientific": "E4",
+      "solfegeFixed": "미",
+      "koLetter": "마",
+      "stringKo": "A현",
+      "positionKo": "3포지션(III)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0.04,
+      "glbBytes": 1146888
+    },
+    {
+      "id": "A-p3-4",
+      "string": "A",
+      "position": "p3",
+      "finger": 4,
+      "semitone": 8,
+      "midi": 65,
+      "frequencyHz": 349.23,
+      "scientific": "F4",
+      "solfegeFixed": "파",
+      "koLetter": "바",
+      "stringKo": "A현",
+      "positionKo": "3포지션(III)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0.02,
+      "glbBytes": 1147128
+    },
+    {
+      "id": "A-p4-1",
+      "string": "A",
+      "position": "p4",
+      "finger": 1,
+      "semitone": 7,
+      "midi": 64,
+      "frequencyHz": 329.63,
+      "scientific": "E4",
+      "solfegeFixed": "미",
+      "koLetter": "마",
+      "stringKo": "A현",
+      "positionKo": "4포지션(IV)",
+      "fingerKo": "1번(검지)",
+      "pressingFingers": [
+        1
+      ],
+      "hoveringFingers": [
+        2,
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.05,
+      "glbBytes": 1147080
+    },
+    {
+      "id": "A-p4-2",
+      "string": "A",
+      "position": "p4",
+      "finger": 2,
+      "semitone": 8,
+      "midi": 65,
+      "frequencyHz": 349.23,
+      "scientific": "F4",
+      "solfegeFixed": "파",
+      "koLetter": "바",
+      "stringKo": "A현",
+      "positionKo": "4포지션(IV)",
+      "fingerKo": "2번(중지)",
+      "pressingFingers": [
+        1,
+        2
+      ],
+      "hoveringFingers": [
+        3,
+        4
+      ],
+      "fingertipErrorMaxMm": 0.01,
+      "glbBytes": 1147404
+    },
+    {
+      "id": "A-p4-3",
+      "string": "A",
+      "position": "p4",
+      "finger": 3,
+      "semitone": 9,
+      "midi": 66,
+      "frequencyHz": 369.99,
+      "scientific": "F#4/Gb4",
+      "solfegeFixed": "파♯/솔♭",
+      "koLetter": "바♯/사♭",
+      "stringKo": "A현",
+      "positionKo": "4포지션(IV)",
+      "fingerKo": "3번(약지)",
+      "pressingFingers": [
+        1,
+        2,
+        3
+      ],
+      "hoveringFingers": [
+        4
+      ],
+      "fingertipErrorMaxMm": 0.01,
+      "glbBytes": 1147844
+    },
+    {
+      "id": "A-p4-4",
+      "string": "A",
+      "position": "p4",
+      "finger": 4,
+      "semitone": 10,
+      "midi": 67,
+      "frequencyHz": 392,
+      "scientific": "G4",
+      "solfegeFixed": "솔",
+      "koLetter": "사",
+      "stringKo": "A현",
+      "positionKo": "4포지션(IV)",
+      "fingerKo": "4번(새끼)",
+      "pressingFingers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hoveringFingers": [],
+      "fingertipErrorMaxMm": 0.03,
+      "glbBytes": 1147608
+    }
+  ]
+}
