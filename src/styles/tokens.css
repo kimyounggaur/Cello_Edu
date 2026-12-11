@@ -167,6 +167,45 @@ button {
   width: 48px;
 }
 
+/* 헤더 버튼은 좁은 화면에서도 찌그러지지 않는다(줄어드는 건 제목 쪽). */
+.header-actions > * {
+  flex: none;
+}
+
+/* 룰북 버튼: 375px 미만에서는 책 아이콘만 두고, 글자는 스크린리더용으로 남긴다. */
+@media (max-width: 374px) {
+  .rulebook-button {
+    width: 48px;
+    padding: 0;
+  }
+
+  .rulebook-button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+}
+
+/* 폰 너비에서는 헤더 오른쪽에 버튼 세 개가 들어가므로 영문 부제를 감춘다. */
+@media (max-width: 479px) {
+  .app-header .eyebrow {
+    display: none;
+  }
+}
+
+/*
+ * 라이트 테마에서는 --ivory가 짙은 글자색으로 바뀌는데, 헤더 버튼 바탕은 어두운 색 그대로여서 글자가 묻혔다.
+ * 헤더의 조작 버튼만 밝은 바탕으로 바꾼다.
+ */
+:root[data-theme='light'] .app-header .icon-button,
+:root[data-theme='light'] .app-header .pill-button,
+:root[data-theme='light'] .app-header .select-wrap {
+  border-color: color-mix(in srgb, var(--brass) 55%, transparent);
+  background: var(--panel);
+}
+
 .pill-button,
 .primary-button,
 .secondary-button {

@@ -1,0 +1,553 @@
+/*
+ * 룰북 — 전체 화면 안내서. 모든 클래스는 rb- 로 시작한다.
+ * 색은 tokens.css의 변수만 쓴다(테마가 바뀌면 같이 바뀐다). 금색 글자만 라이트 테마에서 짙은 금색으로 바꾼다.
+ * 이 파일은 tokens.css보다 먼저 읽히므로, 겹치는 규칙을 덮어써야 할 때는 선택자를 더 구체적으로 쓴다.
+ */
+
+.rb-overlay {
+  --rb-acc: var(--brass-l);
+  --rb-line: color-mix(in srgb, var(--brass) 30%, transparent);
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ivory);
+  overscroll-behavior: contain;
+  outline: none;
+}
+
+:root[data-theme='light'] .rb-overlay {
+  --rb-acc: var(--brass-d);
+}
+
+.rb-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding: calc(8px + env(safe-area-inset-top)) 14px 6px;
+}
+
+.rb-top h2 {
+  margin: 0;
+  font-family: 'Noto Serif KR', serif;
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+
+.rb-top p {
+  margin: 2px 0 0;
+  color: var(--dim);
+  font-size: 0.8rem;
+}
+
+.rb-top > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.rb-close {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--rb-line);
+  border-radius: 999px;
+  color: var(--ivory);
+  background: var(--panel2);
+}
+
+.rb-close:focus-visible,
+.rb-chip:focus-visible,
+.rb-try:focus-visible,
+.rb-pager button:focus-visible {
+  outline: 3px solid var(--rb-acc);
+  outline-offset: 2px;
+}
+
+.rb-chapters {
+  flex: none;
+  border-bottom: 1px solid var(--rb-line);
+}
+
+.rb-chapters ul {
+  display: flex;
+  gap: 8px;
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding: 6px 14px 10px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.rb-chapters ul::-webkit-scrollbar {
+  display: none;
+}
+
+.rb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rb-line);
+  border-radius: 999px;
+  color: var(--ivory);
+  background: var(--panel);
+  font-size: 0.88rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rb-chip b {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: var(--bg);
+  background: var(--rb-acc);
+  font-size: 0.74rem;
+}
+
+.rb-chip[aria-current='true'] {
+  border-color: var(--rb-acc);
+  background: color-mix(in srgb, var(--brass) 22%, var(--panel));
+}
+
+.rb-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.rb-article {
+  width: min(100%, 760px);
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  margin: 0 auto;
+  padding: 18px 16px calc(40px + env(safe-area-inset-bottom));
+}
+
+.rb-eyebrow {
+  margin: 0 0 4px;
+  color: var(--rb-acc);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.rb-article h3 {
+  margin: 0;
+  font-family: 'Noto Serif KR', serif;
+  font-size: 1.65rem;
+  line-height: 1.25;
+}
+
+.rb-lead {
+  margin: 8px 0 0;
+  color: var(--dim);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.rb-body {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.rb-body h4 {
+  margin: 22px 0 0;
+  color: var(--rb-acc);
+  font-size: 1.04rem;
+  font-weight: 800;
+}
+
+.rb-body p {
+  margin: 8px 0 0;
+  font-size: 0.97rem;
+  line-height: 1.75;
+}
+
+.rb-body b,
+.rb-body strong {
+  color: var(--rb-acc);
+}
+
+.rb-body ul,
+.rb-body ol {
+  margin: 8px 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.97rem;
+  line-height: 1.75;
+}
+
+.rb-body li + li {
+  margin-top: 2px;
+}
+
+/* 삽화의 번호표(①②③…)와 짝을 이루는 설명 목록 */
+.rb-body .rb-callouts {
+  padding-left: 0;
+  list-style: none;
+  counter-reset: rb-callout;
+}
+
+.rb-body .rb-callouts li {
+  position: relative;
+  padding-left: 32px;
+  counter-increment: rb-callout;
+}
+
+.rb-body .rb-callouts li + li {
+  margin-top: 6px;
+}
+
+.rb-body .rb-callouts li::before {
+  content: counter(rb-callout);
+  position: absolute;
+  top: 0.38em;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--rb-acc);
+  color: var(--bg);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.rb-note {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--rb-line);
+  border-left: 4px solid var(--rb-acc);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.rb-note h5 {
+  margin: 0 0 4px;
+  color: var(--rb-acc);
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.rb-note p,
+.rb-note ul {
+  margin: 4px 0 0;
+  font-size: 0.93rem;
+  line-height: 1.7;
+}
+
+.rb-note ul {
+  padding-left: 1.1rem;
+}
+
+/* ───── 삽화 ───── */
+
+.rb-figure {
+  margin: 18px 0 6px;
+}
+
+.rb-art {
+  padding: 10px;
+  border: 1px solid var(--rb-line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.rb-figure figcaption {
+  margin-top: 8px;
+  color: var(--dim);
+  font-size: 0.87rem;
+  line-height: 1.6;
+}
+
+.rb-figure figcaption b {
+  color: var(--ivory);
+}
+
+.rb-svg {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.rb-svg .tx {
+  fill: currentColor;
+  font-family: inherit;
+}
+
+.rb-svg .mk {
+  font-family: inherit;
+}
+
+.rb-svg .ln {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rb-svg .fl {
+  fill: currentColor;
+  stroke: none;
+}
+
+.rb-svg .chip-bg {
+  fill: color-mix(in srgb, currentColor 14%, transparent);
+  stroke: color-mix(in srgb, currentColor 50%, transparent);
+  stroke-width: 1;
+}
+
+.rb-svg .c-ink {
+  color: var(--ivory);
+}
+
+.rb-svg .c-dim {
+  color: var(--dim);
+}
+
+.rb-svg .c-acc {
+  color: var(--rb-acc);
+}
+
+.rb-svg .c-bg {
+  color: var(--bg);
+}
+
+.rb-svg .c-ok {
+  color: #5a9a5a;
+}
+
+/* 밝은 바탕에서는 글자 대비 4.5:1을 넘기도록 더 진한 초록을 쓴다. */
+:root[data-theme='light'] .rb-svg .c-ok {
+  color: #2f7a3a;
+}
+
+.rb-svg .panel {
+  fill: var(--panel2);
+  stroke: var(--rb-line);
+}
+
+/* 사진 */
+
+.rb-photo-stage {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(230, 203, 126, 0.2);
+  border-radius: 10px;
+  background:
+    radial-gradient(80% 70% at 50% 40%, rgba(201, 162, 75, 0.14), transparent 75%),
+    color-mix(in srgb, var(--panel2) 80%, black);
+}
+
+.rb-photo-stage img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* 사진을 받지 못했을 때(오프라인 등)의 안내 */
+.rb-photo-stage .rb-photo-error {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+  padding: 12px;
+  color: var(--ivory);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.rb-photo-1 {
+  aspect-ratio: 1 / 1;
+}
+
+.rb-photo-2 {
+  aspect-ratio: 2 / 1;
+}
+
+.rb-photo-tall {
+  aspect-ratio: 3 / 4;
+  max-width: 340px;
+  margin: 0 auto;
+}
+
+.rb-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rb-photo-cell {
+  min-width: 0;
+}
+
+/* 사진 비율이 서로 달라도 위를 맞춘다 */
+.rb-photo-grid-top {
+  align-items: start;
+}
+
+.rb-photo-cap {
+  margin-top: 4px;
+  color: var(--ivory);
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.rb-photo-cap small {
+  display: block;
+  color: var(--dim);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+/* 앱 카드의 "추천" 표시와 같은 뜻의 사진 캡션은 강조색으로 */
+.rb-photo-cap small[data-recommended='true'] {
+  color: var(--rb-acc);
+  font-weight: 800;
+}
+
+/* 용어 사전 */
+
+.rb-body .rb-terms {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rb-body .rb-term {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--rb-line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.rb-term h5 {
+  margin: 0;
+  color: var(--ivory);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.rb-term p {
+  margin: 2px 0 0;
+  color: var(--dim);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.rb-term .rb-svg {
+  max-width: 96px;
+}
+
+.rb-term-ref {
+  color: var(--rb-acc);
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* 장 끝 */
+
+.rb-try {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 22px;
+  border: 1px solid var(--rb-acc);
+  border-radius: 999px;
+  color: var(--bg);
+  background: var(--rb-acc);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.rb-pager {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.rb-pager button {
+  display: grid;
+  gap: 2px;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 1px solid var(--rb-line);
+  border-radius: 14px;
+  color: var(--ivory);
+  background: var(--panel);
+  text-align: left;
+}
+
+.rb-pager button:last-child {
+  text-align: right;
+}
+
+.rb-pager small {
+  color: var(--dim);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.rb-pager span {
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.rb-pager .rb-pager-spacer {
+  visibility: hidden;
+}
+
+@media (min-width: 760px) {
+  .rb-article {
+    padding-top: 28px;
+  }
+
+  .rb-article h3 {
+    font-size: 1.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rb-overlay {
+    animation: rb-in 160ms ease-out;
+  }
+
+  @keyframes rb-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+}

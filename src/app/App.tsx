@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Moon } from 'lucide-react';
+import { BookOpen, ChevronDown, Moon } from 'lucide-react';
 import { type FingerboardMarker, type LabelSystem, type NoteInfo, selfTest } from '../lib/celloData';
 import { playMidi, setAudioPreferences } from '../lib/audio';
 import { buildQuizQuestion, evaluatePlacementAnswer } from '../lib/practice';
@@ -14,6 +14,8 @@ import { ScalesPage } from '../features/scales/ScalesPage';
 import { MorePage } from '../features/more/MorePage';
 import { MiniControls } from '../features/note-sheet/MiniControls';
 import { NoteSheet } from '../features/note-sheet/NoteSheet';
+import { Rulebook } from '../features/rulebook/Rulebook';
+import { useRulebook } from '../features/rulebook/useRulebook';
 import { type TabId, tabs } from './tabs';
 
 export default function App() {
@@ -24,6 +26,12 @@ export default function App() {
   const [practiceFeedback, setPracticeFeedback] = useState<string>('먼저 A현 개방현을 눌러 소리를 들어보세요.');
   const settings = useSettings();
   const addAttempt = useProgress((state) => state.addAttempt);
+  const rulebook = useRulebook();
+
+  const goTab = (id: TabId) => {
+    setActiveTab(id);
+    setHighlightPc(id === 'finder' ? highlightPc : null);
+  };
 
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
@@ -75,6 +83,16 @@ export default function App() {
           <h1>지판온</h1>
         </div>
         <div className="header-actions">
+          <button
+            className="pill-button rulebook-button"
+            type="button"
+            aria-haspopup="dialog"
+            aria-label="룰북 열기"
+            onClick={() => rulebook.openRulebook()}
+          >
+            <BookOpen size={18} aria-hidden />
+            <span>룰북</span>
+          </button>
           <label className="select-wrap" aria-label="라벨 표시 방식">
             <span className="sr-only">라벨 표시 방식</span>
             <select
@@ -150,10 +168,7 @@ export default function App() {
               type="button"
               className={tab.id === activeTab ? 'tab active' : 'tab'}
               aria-current={tab.id === activeTab ? 'page' : undefined}
-              onClick={() => {
-                setActiveTab(tab.id);
-                setHighlightPc(tab.id === 'finder' ? highlightPc : null);
-              }}
+              onClick={() => goTab(tab.id)}
             >
               <Icon size={21} aria-hidden />
               <span>{tab.label}</span>
@@ -161,6 +176,18 @@ export default function App() {
           );
         })}
       </nav>
+
+      {rulebook.open && (
+        <Rulebook
+          chapter={rulebook.chapter}
+          onChapter={rulebook.setChapter}
+          onClose={rulebook.closeRulebook}
+          onGoTab={(id) => {
+            goTab(id);
+            rulebook.closeRulebook();
+          }}
+        />
+      )}
     </div>
   );
 }
