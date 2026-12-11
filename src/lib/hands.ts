@@ -6,7 +6,17 @@
  * 매니페스트(src/data/hands/manifest.json)는 앱 번들에 넣지 않는다. 규칙은 hands.test.ts가 매니페스트와 대조해 보장한다.
  */
 import { HANDS_IMAGE_VERSION, HANDS_MODEL_VERSION } from '../data/hands/assetVersion.generated';
-import type { Finger, FingeringFinger, NoteInfo, StringId } from './celloData';
+import {
+  type AnyPlacement,
+  type Finger,
+  type FingeringFinger,
+  type NoteInfo,
+  type StringId,
+  openPlacementsForPc,
+  placementToNoteInfo,
+  placementsForMidi,
+  sortPlacements,
+} from './celloData';
 
 export type HandAssetId = string;
 
@@ -15,8 +25,10 @@ export type HandImageView = 'left' | 'both';
 /** right: 오른손(활) 자세, overview: 전신 자세 — 현마다 1장 */
 export type HandPostureView = 'right' | 'overview';
 
-/** 3D 모델 1개의 대략적인 크기(MB). 불러오기 전에 안내하는 용도. 실제 값은 1.09~1.10MiB. */
+/** 3D 모델 1개의 대략적인 크기(MB). 실제 값은 1.09~1.10MiB. */
 export const HAND_MODEL_APPROX_MB = 1.1;
+/** "3D로 보기" 버튼 옆에 적는 내려받기 크기(MB): 모델 1개 + 처음 한 번만 받는 three.js 조각(gzip). 크기가 바뀌면 같이 갱신한다. */
+export const HAND_3D_DOWNLOAD_MB = 1.3;
 
 export const FINGER_NAMES: Record<Finger, string> = { 1: '검지', 2: '중지', 3: '약지', 4: '새끼' };
 
@@ -55,14 +67,64 @@ export function handFingerStates(finger: FingeringFinger): { pressing: Finger[];
 
 const joinFingers = (fingers: Finger[]) => fingers.map((finger) => `${finger}번 ${FINGER_NAMES[finger]}`).join('·');
 
-/** 손 모양 이미지의 대체 텍스트(스크린리더용). 손가락 상태를 말로 풀어 쓴다. */
-export function handAltText(info: Pick<NoteInfo, 'string' | 'position' | 'finger'>): string {
-  const { pressing, hovering } = handFingerStates(info.finger);
-  if (info.finger === 0) {
-    return `${info.string.ko} 개방현. 왼손은 현을 누르지 않고 네 손가락 모두 지판 위에 떠 있습니다.`;
-  }
-  const head = `${info.string.ko} ${info.position.ko} ${info.finger}번 손가락(${FINGER_NAMES[info.finger]}) 자리.`;
-  const pressed = `${joinFingers(pressing)}이 현을 누릅니다.`;
-  const floating = hovering.length > 0 ? ` ${joinFingers(hovering)}은 떠 있습니다.` : '';
-  return `${head} ${pressed}${floating}`;
+/** 손가락 상태를 말로 푼 두 줄. 화면에 보이는 글과 스크린리더가 읽는 글이 같도록 한 곳에서 만든다. */
+export function handFingerSummary(finger: FingeringFinger): { pressing: string; hovering: string } {
+  const { pressing, hovering } = handFingerStates(finger);
+  return {
+    pressing: pressing.length > 0 ? joinFingers(pressing) : '없음 (개방현)',
+    hovering: hovering.length > 0 ? joinFingers(hovering) : '없음',
+  };
+}
+
+/** "A현 1포지션 2번 손가락(중지) 자리", 개방현은 "A현 개방현". */
+export function handPlaceLabel(info: Pick<NoteInfo, 'string' | 'position' | 'finger'>): string {
+  if (info.finger === 0) return `${info.string.ko} 개방현`;
+  return `${info.string.ko} ${info.position.ko} ${info.finger}번 손가락(${FINGER_NAMES[info.finger]}) 자리`;
+}
+
+/** 손 모양 그림의 대체 텍스트(스크린리더용). 손가락 상태는 화면의 글이 따로 읽어 주므로 그림만 설명한다. */
+export function handAltText(
+  info: Pick<NoteInfo, 'string' | 'position' | 'finger'>,
+  view: HandImageView = 'left',
+): string {
+  const place = handPlaceLabel(info);
+  return view === 'both' ? `${place}의 양손 모양 — 왼손은 지판, 오른손은 활` : `${place}의 왼손 모양`;
+}
+
+/** 같은 소리를 내는 운지 하나. 손 모양 에셋 1개에 대응한다. */
+export interface HandOption {
+  id: HandAssetId;
+  /** 칩에 적는 짧은 이름. 예) "D현 4포지션 3번", "A현 개방현" */
+  label: string;
+  /** 시트가 가리키는 음의 기본(초급 추천) 운지인가 */
+  recommended: boolean;
+  info: NoteInfo;
+}
+
+const shortLabel = (info: NoteInfo) =>
+  info.finger === 0 ? `${info.string.ko} 개방현` : `${info.string.ko} ${info.position.ko} ${info.finger}번`;
+
+/**
+ * 같은 소리(MIDI)를 내는 모든 운지. 첫 번째가 시트가 보여 주는 기본 운지이고, 나머지는 현·포지션이 다른 대안이다.
+ * 지판 마커가 가리키는 기본 운지는 35개뿐이라, 84개 손 모양을 모두 보려면 이 목록이 필요하다.
+ */
+export function handOptions(info: NoteInfo): HandOption[] {
+  const placements: AnyPlacement[] = [
+    ...openPlacementsForPc(info.pc).filter((placement) => placement.midi === info.midi),
+    ...placementsForMidi(info.midi),
+  ];
+  const selfId = handAssetId(info);
+  const options = sortPlacements(placements).map((placement): HandOption => {
+    const optionInfo = placementToNoteInfo(placement);
+    const id = handAssetId(optionInfo);
+    return { id, label: shortLabel(optionInfo), recommended: id === selfId, info: optionInfo };
+  });
+  // 기본 운지를 맨 앞으로(나머지는 낮은 포지션 순서를 유지한다). 기본 운지가 목록에 없으면 그대로 맨 앞에 끼운다.
+  const self = options.find((option) => option.recommended) ?? {
+    id: selfId,
+    label: shortLabel(info),
+    recommended: true,
+    info,
+  };
+  return [self, ...options.filter((option) => !option.recommended)];
 }

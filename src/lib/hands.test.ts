@@ -13,6 +13,7 @@ import {
   STRINGS,
   allPlacementsForPc,
   displayName,
+  placementsForMidi,
   fingerboardMarkers,
   freqOfMidi,
   normalizePc,
@@ -21,6 +22,7 @@ import {
   scientificPitch,
   semitoneFor,
   stringById,
+  type AnyPlacement,
   type Finger,
   type PositionId,
   type StringId,
@@ -31,10 +33,25 @@ import {
   handAltText,
   handAssetId,
   handFingerStates,
+  handFingerSummary,
   handImageUrl,
   handModelUrl,
+  handOptions,
+  handPlaceLabel,
   handPostureUrl,
 } from './hands';
+
+/** 이 음(MIDI)을 내는 운지 중 기본(추천) 운지 — 개방현이 있으면 개방현, 없으면 가장 낮은 포지션. */
+function allPlacementsForMidi(midi: number): AnyPlacement[] {
+  const open = STRINGS.filter((string) => string.midi === midi).map((string): AnyPlacement => ({
+    string: string.id,
+    position: 'open',
+    finger: 0,
+    semitone: 0,
+    midi,
+  }));
+  return [...open, ...placementsForMidi(midi)];
+}
 
 // vitest는 저장소 루트에서 실행된다. (jsdom 환경의 import.meta.url은 file: 주소가 아니다)
 const PUBLIC = `${resolve(process.cwd(), 'public')}/`;
@@ -216,7 +233,19 @@ describe('손가락 상태·대체 텍스트', () => {
     expect(handFingerStates(4)).toEqual({ pressing: [1, 2, 3, 4], hovering: [] });
   });
 
-  test('대체 텍스트가 상태를 말로 풀어 쓴다', () => {
+  test('손가락 상태 문장: 누르는 손가락과 떠 있는 손가락을 말로 풀어 쓴다(조사는 모두 받침 없는 이름이라 가/는)', () => {
+    expect(handFingerSummary(0)).toEqual({
+      pressing: '없음 (개방현)',
+      hovering: '1번 검지·2번 중지·3번 약지·4번 새끼',
+    });
+    expect(handFingerSummary(2)).toEqual({ pressing: '1번 검지·2번 중지', hovering: '3번 약지·4번 새끼' });
+    expect(handFingerSummary(4)).toEqual({ pressing: '1번 검지·2번 중지·3번 약지·4번 새끼', hovering: '없음' });
+    // 손가락 이름이 바뀌어도 받침 때문에 문장이 어색해지지 않게, 이름은 모두 모음으로 끝나야 한다.
+    for (const name of Object.values(FINGER_NAMES)) expect(/[가-힣]/.test(name)).toBe(true);
+    for (const name of Object.values(FINGER_NAMES)) expect((name.charCodeAt(name.length - 1) - 0xac00) % 28).toBe(0);
+  });
+
+  test('그림 설명과 자리 이름', () => {
     const info = (position: 'open' | PositionId, finger: 0 | Finger) =>
       placementToNoteInfo({
         string: 'A',
@@ -226,14 +255,74 @@ describe('손가락 상태·대체 텍스트', () => {
         midi: 57,
       } as Parameters<typeof placementToNoteInfo>[0]);
 
-    expect(handAltText(info('open', 0))).toBe(
-      'A현 개방현. 왼손은 현을 누르지 않고 네 손가락 모두 지판 위에 떠 있습니다.',
+    expect(handPlaceLabel(info('open', 0))).toBe('A현 개방현');
+    expect(handPlaceLabel(info('p1', 2))).toBe('A현 1포지션 2번 손가락(중지) 자리');
+    expect(handPlaceLabel(info('half', 1))).toBe('A현 하프 포지션 1번 손가락(검지) 자리');
+    expect(handAltText(info('open', 0))).toBe('A현 개방현의 왼손 모양');
+    expect(handAltText(info('p4', 4))).toBe('A현 4포지션 4번 손가락(새끼) 자리의 왼손 모양');
+    expect(handAltText(info('p1', 2), 'both')).toBe(
+      'A현 1포지션 2번 손가락(중지) 자리의 양손 모양 — 왼손은 지판, 오른손은 활',
     );
-    expect(handAltText(info('p1', 2))).toBe(
-      'A현 1포지션 2번 손가락(중지) 자리. 1번 검지·2번 중지이 현을 누릅니다. 3번 약지·4번 새끼은 떠 있습니다.',
-    );
-    expect(handAltText(info('p4', 4))).toBe(
-      'A현 4포지션 4번 손가락(새끼) 자리. 1번 검지·2번 중지·3번 약지·4번 새끼이 현을 누릅니다.',
-    );
+  });
+});
+
+describe('같은 소리의 다른 운지(handOptions)', () => {
+  const pitches = [...new Set(manifest.placements.map((placement) => placement.midi))].sort((a, b) => a - b);
+
+  test('음은 32개이고, 한 음에 운지는 1~4개다', () => {
+    expect(pitches).toHaveLength(32);
+    for (const midi of pitches) {
+      const info = placementToNoteInfo(allPlacementsForMidi(midi)[0]);
+      const count = handOptions(info).length;
+      expect(count).toBeGreaterThanOrEqual(1);
+      expect(count).toBeLessThanOrEqual(4);
+    }
+  });
+
+  test('모든 음의 운지를 합치면 84개 에셋 전부이고, 같은 음끼리만 묶인다', () => {
+    const union = new Set<string>();
+    for (const midi of pitches) {
+      const info = placementToNoteInfo(allPlacementsForMidi(midi)[0]);
+      const options = handOptions(info);
+      // 첫 번째는 시트가 가리키는 기본 운지
+      expect(options[0].id).toBe(handAssetId(info));
+      expect(options[0].recommended).toBe(true);
+      expect(options.filter((option) => option.recommended)).toHaveLength(1);
+      // 중복 없음
+      expect(new Set(options.map((option) => option.id)).size).toBe(options.length);
+      for (const option of options) {
+        const entry = manifest.placements.find((placement) => placement.id === option.id);
+        expect(entry, `${option.id}가 매니페스트에 있어야 한다`).toBeDefined();
+        expect(entry?.midi, `${option.id}는 같은 음이어야 한다`).toBe(midi);
+        union.add(option.id);
+      }
+    }
+    expect(union.size).toBe(84);
+    expect([...union].sort()).toEqual(manifest.placements.map((placement) => placement.id).sort());
+  });
+
+  test('지판 마커가 직접 가리키는 기본 운지는 35개뿐이다(나머지는 칩으로만 보인다)', () => {
+    const direct = new Set<string>();
+    for (const maxSemitone of [10, 7]) {
+      for (const marker of fingerboardMarkers({ maxSemitone })) direct.add(handAssetId(marker.info));
+    }
+    expect(direct.size).toBe(35);
+  });
+
+  test('개방현 소리는 개방현이 맨 앞, 같은 소리를 내는 다른 현의 운지가 뒤따른다', () => {
+    const openA = placementToNoteInfo({ string: 'A', position: 'open', finger: 0, semitone: 0, midi: 57 });
+    expect(handOptions(openA).map((option) => option.id)).toEqual(['A-open-0', 'D-p3-3', 'D-p4-1']);
+    expect(handOptions(openA).map((option) => option.label)).toEqual([
+      'A현 개방현',
+      'D현 3포지션 3번',
+      'D현 4포지션 1번',
+    ]);
+  });
+
+  test('시트가 가리키는 운지가 같은 소리 목록에 없어도 맨 앞에 포함한다', () => {
+    const odd = placementToNoteInfo({ string: 'C', position: 'p4', finger: 1, semitone: 7, midi: 43 });
+    const options = handOptions(odd);
+    expect(options[0].id).toBe('C-p4-1');
+    expect(options.some((option) => option.id === 'G-open-0')).toBe(true);
   });
 });
