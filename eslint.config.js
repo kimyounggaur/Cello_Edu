@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'node_modules', 'coverage', 'public', '01 Source', 'docs', 'src/data/**/*.generated.*'],
+    ignores: ['dist', 'node_modules', 'coverage', '01 Source', 'docs', 'src/data/**/*.generated.*'],
   },
   {
     files: ['src/**/*.{ts,tsx}', 'vite.config.ts', 'tailwind.config.ts'],
@@ -34,5 +34,10 @@ export default tseslint.config(
     files: ['scripts/**/*.mjs', 'eslint.config.js', 'postcss.config.js'],
     extends: [js.configs.recommended],
     languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { ...globals.node } },
+  },
+  {
+    files: ['public/sw.js'],
+    extends: [js.configs.recommended],
+    languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.serviceworker } },
   },
 );

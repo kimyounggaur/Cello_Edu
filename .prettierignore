@@ -4,5 +4,6 @@ coverage
 package-lock.json
 01 Source
 docs/spec
-public
+public/hands
+public/models
 **/__golden__
