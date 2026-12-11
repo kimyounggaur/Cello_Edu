@@ -13,12 +13,10 @@ import {
   RotateCcw,
   Search,
   Settings,
-  Smartphone,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import {
-  type AnyPlacement,
   type FingerboardMarker,
   type LabelSystem,
   type NoteInfo,
@@ -116,7 +114,10 @@ export default function App() {
         <div className="header-actions">
           <label className="select-wrap" aria-label="라벨 표시 방식">
             <span className="sr-only">라벨 표시 방식</span>
-            <select value={settings.labelSystem} onChange={(event) => settings.setLabelSystem(event.target.value as LabelSystem)}>
+            <select
+              value={settings.labelSystem}
+              onChange={(event) => settings.setLabelSystem(event.target.value as LabelSystem)}
+            >
               <option value="solfegeFixed">도레미</option>
               <option value="en">CDE</option>
               <option value="koLetter">다라마</option>
@@ -124,7 +125,12 @@ export default function App() {
             </select>
             <ChevronDown size={16} aria-hidden />
           </label>
-          <button className="icon-button" type="button" aria-label="테마 전환" onClick={() => settings.setTheme(settings.theme === 'dark' ? 'light' : 'dark')}>
+          <button
+            className="icon-button"
+            type="button"
+            aria-label="테마 전환"
+            onClick={() => settings.setTheme(settings.theme === 'dark' ? 'light' : 'dark')}
+          >
             <Moon size={18} aria-hidden />
           </button>
         </div>
@@ -251,7 +257,12 @@ function FinderPage({
       </div>
       <div className="note-grid" role="list" aria-label="찾을 음 선택">
         {chromaticPcs.map((pc) => (
-          <button key={pc} type="button" className={selectedPc === pc ? 'note-choice active' : 'note-choice'} onClick={() => onPc(pc)}>
+          <button
+            key={pc}
+            type="button"
+            className={selectedPc === pc ? 'note-choice active' : 'note-choice'}
+            onClick={() => onPc(pc)}
+          >
             <strong>{displayName(pc, markerOptions.labelSystem, markerOptions)}</strong>
             <span>{displayName(pc, 'en', markerOptions)}</span>
           </button>
@@ -270,7 +281,13 @@ function FinderPage({
           <p>먼저 찾을 음을 선택하세요.</p>
         </div>
       )}
-      <Fingerboard markerOptions={markerOptions} highlightedPc={selectedPc} selectedMidi={recommended?.midi ?? null} onMarker={onMarker} compact />
+      <Fingerboard
+        markerOptions={markerOptions}
+        highlightedPc={selectedPc}
+        selectedMidi={recommended?.midi ?? null}
+        onMarker={onMarker}
+        compact
+      />
     </section>
   );
 }
@@ -304,7 +321,12 @@ function PracticePage({
           <span>정확도 {accuracy}%</span>
         </div>
       </div>
-      <Fingerboard markerOptions={markerOptions} selectedMidi={selectedMidi} highlightedPc={question.pc} onMarker={onMarker} />
+      <Fingerboard
+        markerOptions={markerOptions}
+        selectedMidi={selectedMidi}
+        highlightedPc={question.pc}
+        onMarker={onMarker}
+      />
     </section>
   );
 }
@@ -344,7 +366,13 @@ function ScalesPage({
         </label>
         <label>
           템포 {settings.bpm}
-          <input type="range" min="48" max="132" value={settings.bpm} onChange={(event) => settings.setBpm(Number(event.target.value))} />
+          <input
+            type="range"
+            min="48"
+            max="132"
+            value={settings.bpm}
+            onChange={(event) => settings.setBpm(Number(event.target.value))}
+          />
         </label>
         <button className="primary-button" type="button" onClick={() => playSequence(midis, settings.bpm)}>
           <Play size={18} aria-hidden />
@@ -353,7 +381,12 @@ function ScalesPage({
       </div>
       <div className="scale-steps" aria-label="음계 단계">
         {midis.map((midi, index) => (
-          <button key={`${midi}-${index}`} type="button" className={selectedMidi === midi ? 'scale-step active' : 'scale-step'} onClick={() => setSelectedMidi(midi)}>
+          <button
+            key={`${midi}-${index}`}
+            type="button"
+            className={selectedMidi === midi ? 'scale-step active' : 'scale-step'}
+            onClick={() => setSelectedMidi(midi)}
+          >
             <span>{index + 1}</span>
             <strong>{scientificPitch(midi, markerOptions.prefer)}</strong>
             <em>{displayName(midi, markerOptions.labelSystem, markerOptions)}</em>
@@ -384,7 +417,12 @@ function MorePage({ markerOptions }: { markerOptions: MarkerOptions }) {
         </div>
         <div className="segmented">
           {POSITIONS.map((item) => (
-            <button key={item.id} type="button" className={item.id === positionId ? 'active' : ''} onClick={() => setPositionId(item.id)}>
+            <button
+              key={item.id}
+              type="button"
+              className={item.id === positionId ? 'active' : ''}
+              onClick={() => setPositionId(item.id)}
+            >
               {item.label}
             </button>
           ))}
@@ -411,25 +449,46 @@ function MorePage({ markerOptions }: { markerOptions: MarkerOptions }) {
         <div className="settings-grid">
           <label>
             표기
-            <select value={settings.accidental} onChange={(event) => settings.setAccidental(event.target.value as 'sharp' | 'flat')}>
+            <select
+              value={settings.accidental}
+              onChange={(event) => settings.setAccidental(event.target.value as 'sharp' | 'flat')}
+            >
               <option value="sharp">올림표 ♯</option>
               <option value="flat">내림표 ♭</option>
             </select>
           </label>
           <label>
             볼륨
-            <input type="range" min="-36" max="0" value={settings.volume} onChange={(event) => settings.setVolume(Number(event.target.value))} />
+            <input
+              type="range"
+              min="-36"
+              max="0"
+              value={settings.volume}
+              onChange={(event) => settings.setVolume(Number(event.target.value))}
+            />
           </label>
           <label className="toggle-row">
-            <input type="checkbox" checked={settings.muted} onChange={(event) => settings.setMuted(event.target.checked)} />
+            <input
+              type="checkbox"
+              checked={settings.muted}
+              onChange={(event) => settings.setMuted(event.target.checked)}
+            />
             음소거
           </label>
           <label className="toggle-row">
-            <input type="checkbox" checked={settings.haptics} onChange={(event) => settings.setHaptics(event.target.checked)} />
+            <input
+              type="checkbox"
+              checked={settings.haptics}
+              onChange={(event) => settings.setHaptics(event.target.checked)}
+            />
             햅틱
           </label>
           <label className="toggle-row">
-            <input type="checkbox" checked={settings.reduceMotion} onChange={(event) => settings.setReduceMotion(event.target.checked)} />
+            <input
+              type="checkbox"
+              checked={settings.reduceMotion}
+              onChange={(event) => settings.setReduceMotion(event.target.checked)}
+            />
             모션 줄이기
           </label>
         </div>
@@ -525,7 +584,12 @@ function Fingerboard({
 
   return (
     <div className="fingerboard-wrap">
-      <svg className="fingerboard-svg" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="첼로 지판. 왼쪽부터 C현, G현, D현, A현">
+      <svg
+        className="fingerboard-svg"
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label="첼로 지판. 왼쪽부터 C현, G현, D현, A현"
+      >
         <defs>
           <linearGradient id="maple" x1="0" x2="1" y1="0" y2="1">
             <stop offset="0" stopColor="#5d260f" />
@@ -573,26 +637,70 @@ function Fingerboard({
         <path d={bodyPath} fill="url(#maple-grain)" opacity="0.55" />
         {Array.from({ length: 18 }).map((_, index) => {
           const x = 18 + index * 19;
-          return <path key={index} d={`M ${x} ${height - 196} C ${x - 9} ${height - 92} ${x + 12} ${height - 44} ${x - 4} ${height + 14}`} stroke="#5c2209" strokeWidth="0.7" opacity="0.18" />;
+          return (
+            <path
+              key={index}
+              d={`M ${x} ${height - 196} C ${x - 9} ${height - 92} ${x + 12} ${height - 44} ${x - 4} ${height + 14}`}
+              stroke="#5c2209"
+              strokeWidth="0.7"
+              opacity="0.18"
+            />
+          );
         })}
         <path d={neckPath} fill="url(#maple)" opacity="0.96" filter="url(#instrument-shadow)" />
-        <path d={`M ${centerX - 80} ${nutY - 7} Q ${centerX} ${nutY - 18} ${centerX + 80} ${nutY - 7} L ${centerX + 72} ${nutY + 12} Q ${centerX} ${nutY + 2} ${centerX - 72} ${nutY + 12} Z`} fill="url(#nut)" stroke="#070707" strokeWidth="1.2" />
+        <path
+          d={`M ${centerX - 80} ${nutY - 7} Q ${centerX} ${nutY - 18} ${centerX + 80} ${nutY - 7} L ${centerX + 72} ${nutY + 12} Q ${centerX} ${nutY + 2} ${centerX - 72} ${nutY + 12} Z`}
+          fill="url(#nut)"
+          stroke="#070707"
+          strokeWidth="1.2"
+        />
         <path d={boardPath} fill="url(#ebony)" stroke="#5a574f" strokeWidth="1.2" filter="url(#instrument-shadow)" />
         <path d={boardPath} fill="url(#ebony-length)" opacity="0.8" />
-        <path d={`M ${centerX - 18} ${boardTopY + 8} C ${centerX - 8} ${boardTopY + 210} ${centerX - 6} ${boardBottomY - 124} ${centerX - 18} ${boardBottomY - 38}`} stroke="#7d7b70" strokeWidth="2.2" opacity="0.28" fill="none" />
-        <path d={`M ${centerX + 20} ${boardTopY + 10} C ${centerX + 12} ${boardTopY + 220} ${centerX + 11} ${boardBottomY - 126} ${centerX + 24} ${boardBottomY - 40}`} stroke="#ffffff" strokeWidth="1.1" opacity="0.16" fill="none" />
-        <path d={`M ${boardLeftAt(boardTopY + 8) + 6} ${boardTopY + 18} C ${boardLeftAt((boardTopY + boardBottomY) / 2) + 10} ${(boardTopY + boardBottomY) / 2} ${boardLeftAt(boardBottomY - 70) + 14} ${boardBottomY - 70} ${boardLeftAt(boardBottomY - 28) + 18} ${boardBottomY - 28}`} stroke="#ffffff" strokeWidth="1.2" opacity="0.12" fill="none" />
-        <path d={`M ${boardRightAt(boardTopY + 8) - 6} ${boardTopY + 18} C ${boardRightAt((boardTopY + boardBottomY) / 2) - 10} ${(boardTopY + boardBottomY) / 2} ${boardRightAt(boardBottomY - 70) - 14} ${boardBottomY - 70} ${boardRightAt(boardBottomY - 28) - 18} ${boardBottomY - 28}`} stroke="#000000" strokeWidth="2.4" opacity="0.24" fill="none" />
+        <path
+          d={`M ${centerX - 18} ${boardTopY + 8} C ${centerX - 8} ${boardTopY + 210} ${centerX - 6} ${boardBottomY - 124} ${centerX - 18} ${boardBottomY - 38}`}
+          stroke="#7d7b70"
+          strokeWidth="2.2"
+          opacity="0.28"
+          fill="none"
+        />
+        <path
+          d={`M ${centerX + 20} ${boardTopY + 10} C ${centerX + 12} ${boardTopY + 220} ${centerX + 11} ${boardBottomY - 126} ${centerX + 24} ${boardBottomY - 40}`}
+          stroke="#ffffff"
+          strokeWidth="1.1"
+          opacity="0.16"
+          fill="none"
+        />
+        <path
+          d={`M ${boardLeftAt(boardTopY + 8) + 6} ${boardTopY + 18} C ${boardLeftAt((boardTopY + boardBottomY) / 2) + 10} ${(boardTopY + boardBottomY) / 2} ${boardLeftAt(boardBottomY - 70) + 14} ${boardBottomY - 70} ${boardLeftAt(boardBottomY - 28) + 18} ${boardBottomY - 28}`}
+          stroke="#ffffff"
+          strokeWidth="1.2"
+          opacity="0.12"
+          fill="none"
+        />
+        <path
+          d={`M ${boardRightAt(boardTopY + 8) - 6} ${boardTopY + 18} C ${boardRightAt((boardTopY + boardBottomY) / 2) - 10} ${(boardTopY + boardBottomY) / 2} ${boardRightAt(boardBottomY - 70) - 14} ${boardBottomY - 70} ${boardRightAt(boardBottomY - 28) - 18} ${boardBottomY - 28}`}
+          stroke="#000000"
+          strokeWidth="2.4"
+          opacity="0.24"
+          fill="none"
+        />
 
         {guideLabels.map((position) => {
           const y = yFor(position.firstFingerSemitone);
           return (
-          <g key={position.id}>
-            <path d={`M ${boardLeftAt(y) + 14} ${y} C ${centerX - 38} ${y + 4} ${centerX + 38} ${y + 4} ${boardRightAt(y) - 14} ${y}`} stroke="#d8b765" strokeDasharray="4 9" strokeLinecap="round" opacity="0.32" fill="none" />
-            <text x={boardLeftAt(y) - 18} y={y + 4} fill="#e6cb7e" fontSize="12" fontWeight="800" textAnchor="middle">
-              {position.label}
-            </text>
-          </g>
+            <g key={position.id}>
+              <path
+                d={`M ${boardLeftAt(y) + 14} ${y} C ${centerX - 38} ${y + 4} ${centerX + 38} ${y + 4} ${boardRightAt(y) - 14} ${y}`}
+                stroke="#d8b765"
+                strokeDasharray="4 9"
+                strokeLinecap="round"
+                opacity="0.32"
+                fill="none"
+              />
+              <text x={boardLeftAt(y) - 18} y={y + 4} fill="#e6cb7e" fontSize="12" fontWeight="800" textAnchor="middle">
+                {position.label}
+              </text>
+            </g>
           );
         })}
 
@@ -604,10 +712,23 @@ function Fingerboard({
           const strokeWidth = Math.max(1.25, string.gauge * 0.68);
           return (
             <g key={string.id}>
-              <path d={path} stroke="#000000" strokeWidth={strokeWidth + 2.8} strokeLinecap="round" opacity="0.42" fill="none" />
+              <path
+                d={path}
+                stroke="#000000"
+                strokeWidth={strokeWidth + 2.8}
+                strokeLinecap="round"
+                opacity="0.42"
+                fill="none"
+              />
               <path d={path} stroke={string.color} strokeWidth={strokeWidth} strokeLinecap="round" fill="none" />
               <path d={path} stroke="#ffffff" strokeWidth="0.7" strokeLinecap="round" opacity="0.42" fill="none" />
-              <path d={`M ${stringX(index, nutY - 46)} ${nutY - 48} L ${stringX(index, nutY - 12)} ${nutY - 12}`} stroke={string.color} strokeWidth={strokeWidth + 2.2} strokeLinecap="round" opacity="0.7" />
+              <path
+                d={`M ${stringX(index, nutY - 46)} ${nutY - 48} L ${stringX(index, nutY - 12)} ${nutY - 12}`}
+                stroke={string.color}
+                strokeWidth={strokeWidth + 2.2}
+                strokeLinecap="round"
+                opacity="0.7"
+              />
               <text x={topX} y={nutY - 50} fill="#f4ecd8" fontSize="14" fontWeight="900" textAnchor="middle">
                 {string.id}
               </text>
@@ -620,12 +741,20 @@ function Fingerboard({
 
         {markers.map((marker) => {
           const isSelected = selectedMidi === marker.info.midi;
-          const isHighlighted = highlightedPc !== null && highlightedPc !== undefined && marker.info.pc === highlightedPc;
+          const isHighlighted =
+            highlightedPc !== null && highlightedPc !== undefined && marker.info.pc === highlightedPc;
           const radius = isSelected ? 17 : isHighlighted ? 15 : marker.isNatural ? 12 : 10.5;
           return (
-            <g key={marker.id} role="button" tabIndex={0} aria-label={marker.info.label} onClick={() => onMarker(marker)} onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') onMarker(marker);
-            }}>
+            <g
+              key={marker.id}
+              role="button"
+              tabIndex={0}
+              aria-label={marker.info.label}
+              onClick={() => onMarker(marker)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') onMarker(marker);
+              }}
+            >
               <circle cx={marker.x} cy={marker.y} r="24" fill="transparent" className="hit-area" />
               <circle
                 cx={marker.x}
@@ -637,10 +766,24 @@ function Fingerboard({
                 className="note-dot"
                 filter="url(#note-shadow)"
               />
-              <text x={marker.x} y={marker.y - 2} textAnchor="middle" fontSize={marker.info.finger === 0 ? 9.5 : 10.5} fontWeight="900" fill={marker.isNatural ? '#211a12' : '#f4ecd8'}>
+              <text
+                x={marker.x}
+                y={marker.y - 2}
+                textAnchor="middle"
+                fontSize={marker.info.finger === 0 ? 9.5 : 10.5}
+                fontWeight="900"
+                fill={marker.isNatural ? '#211a12' : '#f4ecd8'}
+              >
                 {marker.info.finger === 0 ? '0' : marker.info.finger}
               </text>
-              <text x={marker.x} y={marker.y + 10.5} textAnchor="middle" fontSize="8.7" fontWeight="800" fill={marker.isNatural ? '#211a12' : '#f4ecd8'}>
+              <text
+                x={marker.x}
+                y={marker.y + 10.5}
+                textAnchor="middle"
+                fontSize="8.7"
+                fontWeight="800"
+                fill={marker.isNatural ? '#211a12' : '#f4ecd8'}
+              >
                 {displayName(marker.info.pc, markerOptions.labelSystem, markerOptions)}
               </text>
             </g>
@@ -658,11 +801,20 @@ function NoteSheet({ info, onClose }: { info: NoteInfo | null; onClose: () => vo
       <button type="button" className="sheet-handle" aria-label="음 상세 닫기" onClick={onClose} />
       <div className="sheet-grid">
         <div>
-          <p className="eyebrow">{info.string.ko} · {info.position.ko}</p>
+          <p className="eyebrow">
+            {info.string.ko} · {info.position.ko}
+          </p>
           <h2>{info.finger === 0 ? '개방현' : `${info.finger}번 손가락`}</h2>
-          <p className="big-note">{info.scientific} / {info.solfege}</p>
+          <p className="big-note">
+            {info.scientific} / {info.solfege}
+          </p>
         </div>
-        <button className="round-play" type="button" onClick={() => playMidi(info.midi)} aria-label={`${info.label} 소리 듣기`}>
+        <button
+          className="round-play"
+          type="button"
+          onClick={() => playMidi(info.midi)}
+          aria-label={`${info.label} 소리 듣기`}
+        >
           <Play size={24} aria-hidden />
         </button>
       </div>
@@ -688,7 +840,12 @@ function MiniControls({ selectedInfo }: { selectedInfo: NoteInfo | null }) {
   const settings = useSettings();
   return (
     <div className="mini-controls" aria-label="미니 컨트롤">
-      <button type="button" className="mini-button" onClick={() => selectedInfo && playMidi(selectedInfo.midi)} disabled={!selectedInfo}>
+      <button
+        type="button"
+        className="mini-button"
+        onClick={() => selectedInfo && playMidi(selectedInfo.midi)}
+        disabled={!selectedInfo}
+      >
         <Volume2 size={17} aria-hidden />
         재생
       </button>

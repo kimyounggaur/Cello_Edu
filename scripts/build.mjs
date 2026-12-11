@@ -5,59 +5,59 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 try {
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const dist = join(root, 'dist');
-const assets = join(dist, 'assets');
+  const root = dirname(dirname(fileURLToPath(import.meta.url)));
+  const dist = join(root, 'dist');
+  const assets = join(dist, 'assets');
 
-console.info('build: preparing dist');
-mkdirSync(assets, { recursive: true });
+  console.info('build: preparing dist');
+  mkdirSync(assets, { recursive: true });
 
-const publicDir = join(root, 'public');
-if (existsSync(publicDir)) {
-  console.info('build: copying public assets');
-  for (const file of ['manifest.webmanifest', 'icon.svg', 'sw.js']) {
-    copyFileSync(join(publicDir, file), join(dist, file));
+  const publicDir = join(root, 'public');
+  if (existsSync(publicDir)) {
+    console.info('build: copying public assets');
+    for (const file of ['manifest.webmanifest', 'icon.svg', 'sw.js']) {
+      copyFileSync(join(publicDir, file), join(dist, file));
+    }
   }
-}
 
-console.info('build: compiling Tailwind CSS');
-execFileSync(
-  process.execPath,
-  [
-    join(root, 'node_modules', 'tailwindcss', 'lib', 'cli.js'),
-    '-i',
-    join(root, 'src', 'styles', 'tokens.css'),
-    '-o',
-    join(assets, 'index.css'),
-    '--minify',
-  ],
-  { cwd: root, stdio: 'inherit' },
-);
+  console.info('build: compiling Tailwind CSS');
+  execFileSync(
+    process.execPath,
+    [
+      join(root, 'node_modules', 'tailwindcss', 'lib', 'cli.js'),
+      '-i',
+      join(root, 'src', 'styles', 'tokens.css'),
+      '-o',
+      join(assets, 'index.css'),
+      '--minify',
+    ],
+    { cwd: root, stdio: 'inherit' },
+  );
 
-console.info('build: bundling React app with esbuild');
-await esbuild.build({
-  entryPoints: [join(root, 'src', 'main.tsx')],
-  bundle: true,
-  outfile: join(assets, 'index.js'),
-  format: 'esm',
-  platform: 'browser',
-  target: ['es2020'],
-  sourcemap: false,
-  minify: true,
-  loader: { '.css': 'empty' },
-  define: {
-    'process.env.NODE_ENV': '"production"',
-    'import.meta.env.DEV': 'false',
-    'import.meta.env.PROD': 'true',
-    'import.meta.env.MODE': '"production"',
-  },
-  logLevel: 'info',
-});
+  console.info('build: bundling React app with esbuild');
+  await esbuild.build({
+    entryPoints: [join(root, 'src', 'main.tsx')],
+    bundle: true,
+    outfile: join(assets, 'index.js'),
+    format: 'esm',
+    platform: 'browser',
+    target: ['es2020'],
+    sourcemap: false,
+    minify: true,
+    loader: { '.css': 'empty' },
+    define: {
+      'process.env.NODE_ENV': '"production"',
+      'import.meta.env.DEV': 'false',
+      'import.meta.env.PROD': 'true',
+      'import.meta.env.MODE': '"production"',
+    },
+    logLevel: 'info',
+  });
 
-console.info('build: writing index.html');
-writeFileSync(
-  join(dist, 'index.html'),
-  `<!doctype html>
+  console.info('build: writing index.html');
+  writeFileSync(
+    join(dist, 'index.html'),
+    `<!doctype html>
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
@@ -77,10 +77,10 @@ writeFileSync(
   </body>
 </html>
 `,
-);
+  );
 
-copyFileSync(join(root, 'README.md'), join(dist, 'README.md'));
-console.info('Built dist/ with esbuild + Tailwind.');
+  copyFileSync(join(root, 'README.md'), join(dist, 'README.md'));
+  console.info('Built dist/ with esbuild + Tailwind.');
 } catch (error) {
   console.error('Build failed:');
   console.error(error);

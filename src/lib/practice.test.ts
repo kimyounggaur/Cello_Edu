@@ -13,7 +13,9 @@ describe('practice logic', () => {
     const question = buildQuizQuestion('note-to-place', 11, 0);
     expect(evaluatePlacementAnswer(question, { string: 'A', position: 'p1', finger: 1 }).status).toBe('correct');
     expect(evaluatePlacementAnswer(question, { string: 'A', position: 'p1', finger: 2 }).status).toBe('same-string');
-    expect(evaluatePlacementAnswer(question, { string: 'G', position: 'p1', finger: 3 }).status).toBe('same-pitch-class');
+    expect(evaluatePlacementAnswer(question, { string: 'G', position: 'p1', finger: 3 }).status).toBe(
+      'same-pitch-class',
+    );
   });
 
   test('prioritizes recently missed items without repeating one kind forever', () => {
