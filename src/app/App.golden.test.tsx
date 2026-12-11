@@ -6,8 +6,14 @@
  * `npx vitest run -u`로 갱신하고, 그 diff를 리뷰한다.
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import App from './App';
+
+// 손 모양 에셋 파일이 바뀌면 주소 뒤 ?v=해시가 바뀐다. 에셋을 다시 만들 때마다 골든이 깨지지 않게 값을 고정한다.
+vi.mock('../data/hands/assetVersion.generated', () => ({
+  HANDS_IMAGE_VERSION: 'golden',
+  HANDS_MODEL_VERSION: 'golden',
+}));
 
 const TABS = [
   { label: '지판', slug: 'fingerboard' },

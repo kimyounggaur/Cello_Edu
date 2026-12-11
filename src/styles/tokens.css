@@ -374,6 +374,9 @@ g[role='button']:hover .note-dot {
   bottom: 0;
   z-index: 40;
   max-height: 45vh;
+  max-height: 45dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 10px 16px calc(18px + var(--safe-bottom));
   border: 1px solid rgba(230, 203, 126, 0.34);
   border-bottom: 0;
