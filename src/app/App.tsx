@@ -34,12 +34,12 @@ import {
   scientificPitch,
   selfTest,
   stringById,
-} from './lib/celloData';
-import { playMidi, playSequence, setAudioPreferences } from './lib/audio';
-import { buildQuizQuestion, evaluatePlacementAnswer } from './lib/practice';
-import { vibrate } from './lib/haptics';
-import { useProgress } from './store/useProgress';
-import { useSettings } from './store/useSettings';
+} from '../lib/celloData';
+import { playMidi, playSequence, setAudioPreferences } from '../lib/audio';
+import { buildQuizQuestion, evaluatePlacementAnswer } from '../lib/practice';
+import { vibrate } from '../lib/haptics';
+import { useProgress } from '../store/useProgress';
+import { useSettings } from '../store/useSettings';
 
 type TabId = 'fingerboard' | 'finder' | 'practice' | 'scales' | 'more';
 
