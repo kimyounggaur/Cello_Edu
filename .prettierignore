@@ -7,3 +7,4 @@ docs/spec
 public/hands
 public/models
 **/__golden__
+src/data/hands/manifest.json
