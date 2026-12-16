@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, ChevronDown, Moon } from 'lucide-react';
+import { BookOpen, ChevronDown, CircleHelp, Moon } from 'lucide-react';
 import { type FingerboardMarker, type LabelSystem, type NoteInfo, selfTest } from '../lib/celloData';
 import { playMidi, setAudioPreferences } from '../lib/audio';
 import { buildQuizQuestion, evaluatePlacementAnswer } from '../lib/practice';
@@ -14,6 +14,9 @@ import { ScalesPage } from '../features/scales/ScalesPage';
 import { MorePage } from '../features/more/MorePage';
 import { MiniControls } from '../features/note-sheet/MiniControls';
 import { NoteSheet } from '../features/note-sheet/NoteSheet';
+import { CHAPTER_FOR_TAB } from '../features/manual/chapters';
+import { Manual } from '../features/manual/Manual';
+import { useManual } from '../features/manual/useManual';
 import { Rulebook } from '../features/rulebook/Rulebook';
 import { useRulebook } from '../features/rulebook/useRulebook';
 import { type TabId, tabs } from './tabs';
@@ -27,6 +30,7 @@ export default function App() {
   const settings = useSettings();
   const addAttempt = useProgress((state) => state.addAttempt);
   const rulebook = useRulebook();
+  const manual = useManual();
 
   const goTab = (id: TabId) => {
     setActiveTab(id);
@@ -92,6 +96,16 @@ export default function App() {
           >
             <BookOpen size={18} aria-hidden />
             <span>룰북</span>
+          </button>
+          <button
+            className="pill-button manual-button"
+            type="button"
+            aria-haspopup="dialog"
+            aria-label="매뉴얼 열기"
+            onClick={() => manual.openManual(CHAPTER_FOR_TAB[activeTab], activeTab)}
+          >
+            <CircleHelp size={18} aria-hidden />
+            <span>매뉴얼</span>
           </button>
           <label className="select-wrap" aria-label="라벨 표시 방식">
             <span className="sr-only">라벨 표시 방식</span>
@@ -186,6 +200,20 @@ export default function App() {
             goTab(id);
             rulebook.closeRulebook();
           }}
+        />
+      )}
+
+      {manual.open && (
+        <Manual
+          chapter={manual.chapter}
+          contextTab={manual.contextTab}
+          onChapter={manual.showChapter}
+          onClose={() => manual.closeManual()}
+          onGoTab={(id) => {
+            goTab(id);
+            manual.closeManual();
+          }}
+          onRulebook={(id) => manual.closeManual(() => rulebook.openRulebook(id))}
         />
       )}
     </div>

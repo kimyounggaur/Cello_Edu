@@ -23,4 +23,14 @@ describe('Photo', () => {
     expect(screen.getByText(/사진을 불러오지 못했어요/)).toBeInTheDocument();
     expect(container.firstElementChild).toHaveClass('rb-photo-tall');
   });
+
+  test('안내 문구는 쓰는 곳의 낱말에 맞춰 바꿀 수 있다', () => {
+    const { container } = render(
+      <Photo src="/hands/left/never-seen.png" errorText="손 모양 그림을 불러오지 못했어요." />,
+    );
+    fireEvent.error(container.querySelector('img')!);
+
+    expect(screen.getByText('손 모양 그림을 불러오지 못했어요.')).toBeInTheDocument();
+    expect(screen.queryByText(/사진/)).not.toBeInTheDocument();
+  });
 });
