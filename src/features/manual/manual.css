@@ -1,0 +1,393 @@
+/*
+ * 매뉴얼 — 앱 사용 안내서. 모양(대화상자·장 목차·본문·삽화 틀)은 룰북의 rb- 클래스를 그대로 쓰고,
+ * 매뉴얼에만 있는 것은 mn- (본문 부품) · m- (삽화 안의 앱 화면 모형) 로 시작한다.
+ * 색은 tokens.css의 변수만 쓴다. 삽화 안의 앱 화면 모형도 같은 변수를 쓰므로 다크/라이트 테마를 그대로 따라간다.
+ * 이 파일은 rulebook.css 다음에 읽힌다(겹치는 규칙은 선택자를 더 구체적으로 써서 이긴다).
+ */
+
+/* ───── 삽화: 앱 화면 모형 ───── */
+
+.rb-svg .m-screen {
+  fill: var(--bg);
+}
+
+.rb-svg .m-frame {
+  fill: none;
+  stroke: var(--rb-line);
+  stroke-width: 1.5;
+}
+
+.rb-svg .m-card {
+  fill: var(--panel);
+  stroke: var(--rb-line);
+  stroke-width: 1;
+}
+
+.rb-svg .m-card2 {
+  fill: var(--panel2);
+  stroke: var(--rb-line);
+  stroke-width: 1;
+}
+
+.rb-svg .m-btn {
+  fill: var(--panel2);
+  stroke: color-mix(in srgb, var(--brass-l) 40%, transparent);
+  stroke-width: 1;
+}
+
+.rb-svg .m-active {
+  fill: color-mix(in srgb, var(--brass) 24%, var(--panel));
+  stroke: var(--rb-acc);
+  stroke-width: 1.4;
+}
+
+.rb-svg .m-gold {
+  fill: var(--brass);
+  stroke: none;
+}
+
+.rb-svg .m-hl {
+  fill: none;
+  stroke: var(--rb-acc);
+  stroke-width: 2.4;
+}
+
+.rb-svg .m-hl-fill {
+  fill: color-mix(in srgb, var(--rb-acc) 16%, transparent);
+  stroke: var(--rb-acc);
+  stroke-width: 1.6;
+  stroke-dasharray: 5 4;
+}
+
+.rb-svg .m-pin {
+  fill: var(--rb-acc);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+.rb-svg .m-track {
+  fill: color-mix(in srgb, var(--dim) 38%, transparent);
+}
+
+.rb-svg .m-soft {
+  fill: color-mix(in srgb, var(--dim) 16%, transparent);
+  stroke: color-mix(in srgb, var(--dim) 40%, transparent);
+  stroke-width: 1;
+}
+
+.rb-svg .m-ok-box {
+  fill: color-mix(in srgb, #5a9a5a 16%, transparent);
+  stroke: #5a9a5a;
+  stroke-width: 1.3;
+}
+
+.rb-svg .m-bad-box {
+  fill: color-mix(in srgb, #c9604f 14%, transparent);
+  stroke: #c9604f;
+  stroke-width: 1.3;
+}
+
+:root[data-theme='light'] .rb-svg .m-ok-box {
+  stroke: #2f7a3a;
+}
+
+:root[data-theme='light'] .rb-svg .m-bad-box {
+  stroke: #a23d2f;
+}
+
+.rb-svg .c-bad {
+  color: #f59a82;
+}
+
+:root[data-theme='light'] .rb-svg .c-bad {
+  color: #a23d2f;
+}
+
+/*
+ * 밝은 테마에서 흐린 글자(--dim)가 금빛 칠 위에서 4.5:1에 못 미쳐서(4.3), 매뉴얼 삽화 안에서만 조금 더 진하게 쓴다.
+ * 앱 전체의 --dim은 그대로 두고, .m-dark / .m-light 영역은 아래에서 자기 값으로 다시 정한다.
+ */
+:root[data-theme='light'] .mn-overlay .rb-svg {
+  --dim: #625645;
+}
+
+.rb-svg text.m-serif {
+  font-family: 'Noto Serif KR', serif;
+}
+
+/* 한 삽화 안에서 이 부분만 다른 테마로 그릴 때 */
+.rb-svg .m-dark {
+  --bg: #1b1712;
+  --bg2: #13100c;
+  --panel: #221c16;
+  --panel2: #2b241b;
+  --ivory: #f4ecd8;
+  --dim: #b7ac92;
+  --brass: #c9a24b;
+  --brass-l: #e6cb7e;
+  --brass-d: #9a7b2e;
+  --rb-acc: #e6cb7e;
+  --rb-line: color-mix(in srgb, #c9a24b 30%, transparent);
+}
+
+.rb-svg .m-light {
+  --bg: #f7f0df;
+  --bg2: #efe2c7;
+  --panel: #fffaf0;
+  --panel2: #f4e7ce;
+  --ivory: #2a2118;
+  --dim: #6f624f;
+  --brass: #a67c23;
+  --brass-l: #c5973a;
+  --brass-d: #785916;
+  --rb-acc: #785916;
+  --rb-line: color-mix(in srgb, #a67c23 30%, transparent);
+}
+
+/* ───────────── 매뉴얼 창 ─────────────
+ * 틀(전체 화면, 목차 칩, 본문, 삽화, 쪽 넘김)은 룰북의 rb-* 클래스를 그대로 쓴다.
+ * 여기에는 매뉴얼에만 있는 것(찾기, 표, 키 모양, 장 링크, 문답, 주의 상자)만 둔다. 클래스는 mn- 으로 시작한다.
+ */
+
+.mn-overlay {
+  --mn-warn: #f0a07c;
+}
+
+:root[data-theme='light'] .mn-overlay {
+  --mn-warn: #9c3d16;
+}
+
+.rb-close[aria-expanded='true'] {
+  border-color: var(--rb-acc);
+  background: color-mix(in srgb, var(--brass) 22%, var(--panel));
+}
+
+.mn-search {
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding: 2px 14px 8px;
+}
+
+.mn-search input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--rb-line);
+  border-radius: 999px;
+  color: var(--ivory);
+  background: var(--panel2);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.mn-search input::placeholder {
+  color: var(--dim);
+}
+
+.mn-search input:focus-visible,
+.mn-link:focus-visible,
+.mn-hit:focus-visible,
+.mn-table-wrap:focus-visible {
+  outline: 3px solid var(--rb-acc);
+  outline-offset: 2px;
+}
+
+.mn-count {
+  margin: 0;
+  color: var(--dim);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.mn-empty {
+  margin: 8px 0 0;
+  line-height: 1.7;
+}
+
+.mn-results ul {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mn-hit {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--rb-line);
+  border-radius: 12px;
+  color: var(--ivory);
+  background: var(--panel);
+  text-align: left;
+}
+
+.mn-hit small {
+  color: var(--rb-acc);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.mn-hit span {
+  font-size: 0.93rem;
+  line-height: 1.55;
+}
+
+.mn-hit mark {
+  padding: 0 1px;
+  border-radius: 3px;
+  color: inherit;
+  background: color-mix(in srgb, var(--brass) 38%, transparent);
+}
+
+.mn-context {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border: 1px dashed var(--rb-line);
+  border-radius: 10px;
+  color: var(--dim);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.mn-context b {
+  color: var(--rb-acc);
+}
+
+.rb-body > * {
+  scroll-margin-top: 12px;
+}
+
+.mn-flash {
+  border-radius: 6px;
+  outline: 2px solid var(--rb-acc);
+  outline-offset: 6px;
+}
+
+/* 글 속 장 링크 · 키 모양 */
+.rb-body .mn-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  color: var(--rb-acc);
+  background: none;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.mn-kbd {
+  display: inline-block;
+  min-width: 1.7em;
+  padding: 0 0.4em;
+  border: 1px solid var(--rb-line);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  color: var(--ivory);
+  background: var(--panel2);
+  font: inherit;
+  font-size: 0.86em;
+  font-weight: 800;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* 상자 종류: tip(기본, 금색) · warn(주의) · info(참고) */
+.mn-note-warn {
+  border-left-color: var(--mn-warn);
+}
+
+.mn-note-warn h5 {
+  color: var(--mn-warn);
+}
+
+.mn-note-info {
+  border-left-color: var(--dim);
+}
+
+.mn-note-info h5 {
+  color: var(--ivory);
+}
+
+/* 표 */
+.mn-table-wrap {
+  margin: 14px 0 0;
+  overflow-x: auto;
+  border: 1px solid var(--rb-line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.mn-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.mn-table caption {
+  padding: 10px 12px 2px;
+  color: var(--dim);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.mn-table th,
+.mn-table td {
+  padding: 9px 12px;
+  border-top: 1px solid var(--rb-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.mn-table thead th {
+  border-top: 0;
+  color: var(--rb-acc);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.mn-table tbody th {
+  color: var(--ivory);
+  font-weight: 800;
+}
+
+/* 문답 */
+.mn-qa {
+  margin: 8px 0 0;
+}
+
+.mn-qa dt {
+  margin-top: 14px;
+  color: var(--rb-acc);
+  font-size: 0.97rem;
+  font-weight: 800;
+  line-height: 1.6;
+}
+
+.mn-qa dd {
+  margin: 4px 0 0;
+  font-size: 0.97rem;
+  line-height: 1.75;
+}
+
+/* 앱의 기본 스타일이 목록 기호를 지우므로, 매뉴얼 본문에서는 다시 보여 준다. (번호표 목록 rb-callouts는 따로 번호를 그린다.) */
+.mn-overlay .rb-body ul {
+  list-style: disc;
+}
+
+.mn-overlay .rb-body ol:not(.rb-callouts) {
+  list-style: decimal;
+}
+
+.mn-overlay .rb-body ul li::marker,
+.mn-overlay .rb-body ol:not(.rb-callouts) li::marker {
+  color: var(--rb-acc);
+  font-weight: 800;
+}
