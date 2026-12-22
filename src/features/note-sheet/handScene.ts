@@ -1,9 +1,10 @@
 /**
  * 손 모양 3D 장면(three.js). 3D로 보기를 눌렀을 때에만 이 파일(과 three.js)이 따로 내려온다.
  *
- * 모델(GLB)의 약속은 handModels.test.ts가 84개 파일 모두에서 확인한다:
- *  - 노드 `LeftHand`·`RightHand`·`Bow`, 카메라 `Cam_LeftHand`·`Cam_RightHand`·`Cam_Overview`(정사각 비율)
- *  - 지금 누르는 현은 `String_X`(너트~손가락) + `String_X_Sounding`(손가락~브릿지, 금빛 재질) + `String_X_After`
+ * 모델 파일은 하나이고 운지 84개가 모두 들어 있다. 한 번 받으면 운지는 handPose.ts가 그 자리에서 바꾼다.
+ * 모델(GLB)의 약속은 handModel.test.ts가 확인한다:
+ *  - 노드 `LeftHand`(뼈대)·`RightHand`·`Bow`(둘 다 `BowRig` 아래), 카메라 `Cam_LeftHand`·`Cam_RightHand`·`Cam_Overview`(정사각 비율)
+ *  - 현마다 `String_X`(너트~손가락) + `String_X_Sounding`(손가락~브릿지) + `String_X_After`
  *  - meshopt 압축(필수) → GLTFLoader에 MeshoptDecoder가 꼭 필요하다.
  *  엄격한 CSP 때문에 손이 하얗게만 보이면 GLTFLoader 대신 TextureLoader로 텍스처를 읽도록 바꾼다(docs/hands-assets.md).
  */
@@ -16,6 +17,7 @@ import {
   PMREMGenerator,
   PerspectiveCamera,
   Scene,
+  type SkinnedMesh,
   Vector3,
   WebGLRenderer,
 } from 'three';
@@ -23,6 +25,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createHandPoser } from './handPose';
 
 export type HandCameraName = 'left' | 'right' | 'overview';
 
@@ -33,6 +36,8 @@ export const HAND_CAMERAS: Record<HandCameraName, { node: string; label: string;
 };
 
 export interface HandScene {
+  /** 운지를 바꾼다. 돌려 보던 각도와 거리는 그대로 두고, 손이 옮겨 간 만큼 시점이 따라간다. */
+  setPose: (assetId: string) => void;
   /** GLB의 카메라 위치로 옮긴다(손 클로즈업 · 오른손 · 전체). */
   setCamera: (name: HandCameraName) => void;
   /** 소리 나는 현의 금빛 표시를 켜고 끈다. */
@@ -48,35 +53,21 @@ const MAX_PIXEL_RATIO = 2;
 /** 이름으로 노드를 찾는다. 없으면 undefined. */
 export const findNode = (root: Object3D, name: string): Object3D | undefined => root.getObjectByName(name);
 
-function firstMesh(node: Object3D | undefined): Mesh | undefined {
-  let found: Mesh | undefined;
-  node?.traverse((child) => {
-    if (!found && (child as Mesh).isMesh) found = child as Mesh;
-  });
-  return found;
-}
-
 /**
- * 소리 나는 현의 금빛 표시를 켜고 끈다.
- * `String_X_Sounding`을 숨기면 손가락~브릿지 구간의 현이 통째로 사라지므로(그 구간 현은 이 노드뿐이다),
- * 끌 때는 같은 현의 평범한 재질(`String_X`)로 바꿔 끼운다.
+ * 이름 붙은 노드들을 감싸는 상자(이름이 없으면 모델 전체).
+ * 뼈대 달린 메시는 관절의 자리로 어림한다 — three.js가 구해 두는 상자는 처음 자세 그대로 남고, 다시 구하려면 정점을 모두 계산해야 한다.
  */
-export function createSoundingToggle(root: Object3D, stringId: string): (on: boolean) => void {
-  const soundingMesh = firstMesh(findNode(root, `String_${stringId}_Sounding`));
-  const plainMesh = firstMesh(findNode(root, `String_${stringId}`));
-  if (!soundingMesh || !plainMesh) return () => undefined;
-  const glowing = soundingMesh.material;
-  const plain = plainMesh.material;
-  return (on) => {
-    soundingMesh.material = on ? glowing : plain;
-  };
-}
-
 function boundsOf(root: Object3D, names: string[]): Box3 {
   const box = new Box3();
+  const point = new Vector3();
   const targets = names.map((name) => findNode(root, name)).filter((node): node is Object3D => Boolean(node));
-  if (targets.length === 0) return box.setFromObject(root);
-  for (const node of targets) box.union(new Box3().setFromObject(node));
+  for (const target of targets.length > 0 ? targets : [root]) {
+    target.traverse((node) => {
+      const { isSkinnedMesh, skeleton } = node as SkinnedMesh;
+      if (isSkinnedMesh) for (const bone of skeleton.bones) box.expandByPoint(bone.getWorldPosition(point));
+      else if ((node as Mesh).isMesh) box.union(new Box3().setFromObject(node));
+    });
+  }
   return box;
 }
 
@@ -133,6 +124,7 @@ function disposeObject(root: Object3D) {
     const mesh = child as Mesh;
     if (!mesh.isMesh) return;
     mesh.geometry.dispose();
+    (mesh as Partial<SkinnedMesh>).skeleton?.dispose();
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     materials.forEach(disposeMaterial);
   });
@@ -141,11 +133,11 @@ function disposeObject(root: Object3D) {
 export interface CreateHandSceneOptions {
   container: HTMLElement;
   modelUrl: string;
-  /** 지금 누르는 현(C·G·D·A) — 소리 나는 현 표시를 찾는 데 쓴다. */
-  stringId: string;
+  /** 처음 보여 줄 운지 */
+  assetId: string;
   /** WebGL 컨텍스트를 잃었을 때(메모리 부족 등) 알려 준다. */
   onContextLost?: () => void;
-  /** 화면을 떠나거나 음이 바뀌면 받던 모델 요청을 멈춘다. */
+  /** 화면을 떠나면 받던 모델 요청을 멈춘다. */
   signal?: AbortSignal;
 }
 
@@ -154,9 +146,9 @@ export interface CreateHandSceneOptions {
  * 그리기는 필요할 때만 한다(회전·크기 변경·스위치) — 가만히 있는 동안은 GPU를 쓰지 않는다.
  */
 export async function createHandScene(options: CreateHandSceneOptions): Promise<HandScene> {
-  const { container, modelUrl, stringId, onContextLost, signal } = options;
+  const { container, modelUrl, assetId, onContextLost, signal } = options;
 
-  // 1) WebGL 확인 — 불가능하면 여기서 바로 던져 PNG로 물러나게 한다(모델 1MB를 받지 않는다).
+  // 1) WebGL 확인 — 불가능하면 여기서 바로 던져 그림으로 물러나게 한다(모델을 받지 않는다).
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
   renderer.toneMapping = ACESFilmicToneMapping;
@@ -240,15 +232,21 @@ export async function createHandScene(options: CreateHandSceneOptions): Promise<
     const gltf = await loader.parseAsync(buffer, '');
     if (disposed || signal?.aborted) throw new DOMException('취소됨', 'AbortError');
     model = gltf.scene;
-    scene.add(model);
-    model.updateMatrixWorld(true);
+    const loaded = model;
+    loaded.traverse((node) => {
+      // 화면 밖인지 가리는 상자가 첫 자세에 머물러 있어, 켜 두면 자세를 바꿨을 때 보여야 할 손이 사라질 수 있다.
+      if ((node as SkinnedMesh).isSkinnedMesh) node.frustumCulled = false;
+    });
+    scene.add(loaded);
+    const poser = createHandPoser(loaded, gltf.animations);
+    poser.show(assetId);
+    const bowRig = findNode(loaded, 'BowRig'); // 활과 오른손 한 덩어리
 
-    const setSounding = createSoundingToggle(model, stringId);
-    const rightHandNodes = ['RightHand', 'RightHand_Nails', 'Bow'].map((name) => findNode(model as Object3D, name));
-
+    let view: HandCameraName = 'left';
     const setCamera = (name: HandCameraName) => {
-      const preset = model ? presetFromModelCamera(model, name) : undefined;
+      const preset = presetFromModelCamera(loaded, name);
       if (!preset) return;
+      view = name;
       activePreset = preset;
       camera.position.copy(preset.position);
       controls.target.copy(preset.target);
@@ -258,17 +256,30 @@ export async function createHandScene(options: CreateHandSceneOptions): Promise<
       requestRender();
     };
 
+    /** 지금 시점의 모델 카메라 자리. 왼손 시점은 포지션을 따라, 오른손 시점은 현을 따라 옮겨 다닌다. */
+    const viewSpot = () => findNode(loaded, HAND_CAMERAS[view].node)?.getWorldPosition(new Vector3()) ?? new Vector3();
+    const setPose = (id: string) => {
+      const before = viewSpot();
+      poser.show(id);
+      const moved = viewSpot().sub(before);
+      camera.position.add(moved);
+      controls.target.add(moved);
+      controls.update();
+      requestRender();
+    };
+
     resize();
-    setCamera('left');
+    setCamera(view);
 
     return {
+      setPose,
       setCamera,
       setSoundingHighlight: (on) => {
-        setSounding(on);
+        poser.setSoundingHighlight(on);
         requestRender();
       },
       setRightHandVisible: (visible) => {
-        for (const node of rightHandNodes) if (node) node.visible = visible;
+        if (bowRig) bowRig.visible = visible;
         requestRender();
       },
       dispose,

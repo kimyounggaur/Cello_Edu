@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import swSource from '../../../public/sw.js?raw';
 import appSource from '../../app/App.tsx?raw';
 import { fingerboardMarkers, freqOfMidi } from '../../lib/celloData';
+import { handModelUrl } from '../../lib/hands';
 import { vibrate } from '../../lib/haptics';
 import audioSource from '../../lib/audio.ts?raw';
 import { buildQuizQuestion, evaluatePlacementAnswer } from '../../lib/practice';
@@ -108,15 +109,15 @@ describe('설정과 슬라이더', () => {
 });
 
 describe('오프라인(public/sw.js)', () => {
-  test('저장하는 손 모양 파일의 개수 상한과 네트워크 기다리는 시간이 같다', () => {
+  test('저장하는 손 모양 그림의 개수 상한과 네트워크 기다리는 시간이 같다', () => {
     expect(swSource).toContain(`const MAX_HAND_IMAGES = ${OFFLINE.handImages};`);
-    expect(swSource).toContain(`const MAX_HAND_MODELS = ${OFFLINE.handModels};`);
     expect(swSource).toContain(`const NETWORK_TIMEOUT_MS = ${OFFLINE.networkTimeoutSec * 1000};`);
   });
 
-  test('상한을 넘으면 먼저 저장한 것부터 지운다("오래된 것부터 지워요"라고 적었다)', () => {
-    expect(swSource).toMatch(/cache\.keys\(\);[^\n]*저장한 순서/);
-    expect(swSource).toMatch(/cache\.delete\(keys\[index\]\)/);
+  test('3D 모델을 저장한다("한 번 열어 두면 모든 음을 인터넷 없이 3D로 볼 수 있어요"라고 적었다)', () => {
+    expect(swSource).toMatch(/startsWith\('\/models\/hands\/'\)\) \{\s*event\.respondWith\(cacheFirst\(/);
+    // 주소에 운지가 들어 있지 않아야 한 번 받은 파일로 모든 음이 열린다.
+    expect(handModelUrl()).toMatch(/^\/models\/hands\/cello-hands\.glb\?/);
   });
 });
 

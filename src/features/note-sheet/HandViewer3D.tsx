@@ -3,9 +3,8 @@ import { handModelUrl } from '../../lib/hands';
 import { HAND_CAMERAS, type HandCameraName, type HandScene, createHandScene } from './handScene';
 
 export interface HandViewer3DProps {
+  /** 보여 줄 운지. 바뀌어도 모델을 다시 받지 않고 자세만 바꾼다. */
   assetId: string;
-  /** 지금 누르는 현(C·G·D·A) */
-  stringId: string;
   /** 스크린리더용 이름. 예) "A현 1포지션 2번 손가락(중지) 자리" */
   label: string;
   /** WebGL을 쓸 수 없거나 모델을 못 받았을 때. 부모가 그림(PNG)으로 물러난다. */
@@ -16,7 +15,7 @@ const NO_WEBGL = '이 기기(브라우저)에서는 3D 보기를 쓸 수 없어�
 const NO_MODEL = '3D 모델을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 보세요.';
 
 /** 3D 보기. three.js를 쓰므로 이 파일은 항상 React.lazy로 불러온다(처음 화면 번들에 들어가지 않는다). */
-export default function HandViewer3D({ assetId, stringId, label, onUnavailable }: HandViewer3DProps) {
+export default function HandViewer3D({ assetId, label, onUnavailable }: HandViewer3DProps) {
   const canvasHost = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HandScene | null>(null);
   const onUnavailableRef = useRef(onUnavailable);
@@ -25,6 +24,7 @@ export default function HandViewer3D({ assetId, stringId, label, onUnavailable }
     onUnavailableRef.current = onUnavailable;
   }, [onUnavailable]);
 
+  const [firstAssetId] = useState(assetId); // 장면은 한 번만 만든다. 그 뒤의 운지는 아래 setPose가 맡는다.
   const [ready, setReady] = useState(false);
   const [camera, setCamera] = useState<HandCameraName>('left');
   const [soundingOn, setSoundingOn] = useState(true);
@@ -39,8 +39,8 @@ export default function HandViewer3D({ assetId, stringId, label, onUnavailable }
 
     createHandScene({
       container,
-      modelUrl: handModelUrl(assetId),
-      stringId,
+      modelUrl: handModelUrl(),
+      assetId: firstAssetId,
       signal: controller.signal,
       onContextLost: () => onUnavailableRef.current(NO_WEBGL),
     })
@@ -64,8 +64,11 @@ export default function HandViewer3D({ assetId, stringId, label, onUnavailable }
       created?.dispose();
       sceneRef.current = null;
     };
-  }, [assetId, stringId]);
+  }, [firstAssetId]);
 
+  useEffect(() => {
+    if (ready) sceneRef.current?.setPose(assetId);
+  }, [ready, assetId]);
   useEffect(() => {
     if (ready) sceneRef.current?.setCamera(camera);
   }, [ready, camera]);

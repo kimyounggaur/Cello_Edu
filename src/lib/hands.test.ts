@@ -3,7 +3,7 @@
  * 계약 테스트 — 손 모양 에셋 패키지(매니페스트)와 celloData.ts가 같은 말을 하는지 확인한다.
  * 에셋을 새로 받았거나 celloData의 음·운지 데이터를 고쳤을 때, 둘이 어긋나면 여기서 바로 깨진다.
  */
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
 import manifest from '../data/hands/manifest.json';
@@ -29,7 +29,7 @@ import {
 } from './celloData';
 import {
   FINGER_NAMES,
-  HAND_MODEL_APPROX_MB,
+  HAND_3D_DOWNLOAD_MB,
   handAltText,
   handAssetId,
   handFingerStates,
@@ -174,14 +174,10 @@ describe('파일이 실제로 있다', () => {
     expect(missing).toEqual([]);
   });
 
-  test('3D 모델 84개가 있고 크기가 매니페스트와 같으며 대략 1.1MB다', () => {
-    const wrong: string[] = [];
-    for (const placement of placements) {
-      const path = `${PUBLIC}models/hands/${placement.id}.glb`;
-      if (!existsSync(path) || statSync(path).size !== placement.glbBytes) wrong.push(placement.id);
-      expect(placement.glbBytes / 1024 / 1024).toBeCloseTo(HAND_MODEL_APPROX_MB, 1);
-    }
-    expect(wrong).toEqual([]);
+  test('3D 모델은 파일 하나이고, 버튼에 적은 내려받기 크기(모델 + three.js 조각 약 0.2MB)와 맞는다', () => {
+    expect(readdirSync(`${PUBLIC}models/hands`)).toEqual(['cello-hands.glb']);
+    const megabytes = statSync(`${PUBLIC}models/hands/cello-hands.glb`).size / 1024 / 1024;
+    expect(Math.abs(megabytes + 0.2 - HAND_3D_DOWNLOAD_MB)).toBeLessThan(0.25);
   });
 
   test('이미지 한 장은 모바일 화면에서 가볍다(왼손 ≤ 60KB, 양손 ≤ 120KB)', () => {
@@ -202,15 +198,13 @@ describe('주소 규칙', () => {
     expect(handImageUrl('left', 'A-p1-2')).toBe(`/hands/left/A-p1-2.webp?v=${HANDS_IMAGE_VERSION}`);
     expect(handImageUrl('both', 'D-open-0')).toBe(`/hands/both/D-open-0.webp?v=${HANDS_IMAGE_VERSION}`);
     expect(handPostureUrl('overview', 'G')).toBe(`/hands/overview/G.webp?v=${HANDS_IMAGE_VERSION}`);
-    expect(handModelUrl('A-p1-2')).toBe(`/models/hands/A-p1-2.glb?v=${HANDS_MODEL_VERSION}`);
+    expect(handModelUrl()).toBe(`/models/hands/cello-hands.glb?v=${HANDS_MODEL_VERSION}`);
   });
 
   test('VITE_HANDS_GLB_BASE를 정하면 모델만 그쪽에서 받는다', () => {
     vi.stubEnv('VITE_HANDS_GLB_BASE', 'https://cdn.example.com/cello-hands/');
     try {
-      expect(handModelUrl('C-half-1')).toBe(
-        `https://cdn.example.com/cello-hands/C-half-1.glb?v=${HANDS_MODEL_VERSION}`,
-      );
+      expect(handModelUrl()).toBe(`https://cdn.example.com/cello-hands/cello-hands.glb?v=${HANDS_MODEL_VERSION}`);
       expect(handImageUrl('left', 'C-half-1')).toContain('/hands/left/');
     } finally {
       vi.unstubAllEnvs();

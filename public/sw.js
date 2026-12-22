@@ -4,7 +4,7 @@
  *  - 화면(HTML): 네트워크 우선 → 실패하면 캐시. 새로 배포하면 다음 실행에서 바로 새 버전이 뜬다.
  *  - /assets/*: Vite가 파일명에 내용 해시를 붙이므로 불변 → 캐시 우선.
  *  - /hands/*, /models/hands/*: 손 모양 이미지·3D 모델. 처음 볼 때 한 번 받고 이후 캐시 우선.
- *    모델은 1MB 안팎이라 개수 상한을 두고 오래된 것부터 지운다.
+ *    모델은 운지 84개가 든 파일 하나(약 2MB)라, 새 버전(?v=)을 받으면 이전 버전을 지우도록 1개만 남긴다.
  *  - 그 밖의 요청(비 GET, 다른 출처 — 구글 폰트 등)은 건드리지 않는다.
  *
  * 이전 버전(`jipan-on-v1`)은 모든 요청을 캐시 우선으로 처리하고 캐시 이름이 고정이라,
@@ -16,13 +16,13 @@
 const SHELL_CACHE = 'jipan-on-shell-v2';
 const ASSET_CACHE = 'jipan-on-assets-v2';
 const HAND_IMAGES = 'jipan-on-hand-images-v1';
-const HAND_MODELS = 'jipan-on-hand-models-v1';
+const HAND_MODELS = 'jipan-on-hand-models-v2'; // v1: 운지마다 따로 받던 모델(최대 16개). 새 서비스 워커가 켜질 때 지워진다.
 const KNOWN_CACHES = [SHELL_CACHE, ASSET_CACHE, HAND_IMAGES, HAND_MODELS];
 
 const SHELL_URLS = ['/', '/manifest.webmanifest', '/icon.svg'];
 const NETWORK_TIMEOUT_MS = 4000;
 const MAX_HAND_IMAGES = 240;
-const MAX_HAND_MODELS = 16;
+const MAX_HAND_MODELS = 1;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(precache());

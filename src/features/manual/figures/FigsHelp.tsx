@@ -23,7 +23,6 @@ import {
 import { tabs } from '../../../app/tabs';
 import { HAND_3D_DOWNLOAD_MB } from '../../../lib/hands';
 import { Arrow, Badge, Lines, Ln, Marker, Svg, Txt } from '../../rulebook/figures/svg';
-import { OFFLINE } from './appFacts';
 import { Ico, IcoC, Panel, Pins, Zone } from './kit';
 import { B3_INFO, FIG_W, panelHeight, wrapText } from './layout';
 import { boardPoint } from './points';
@@ -306,8 +305,8 @@ export function TeachPrep() {
     { title: '인터넷이 되는 곳에서 앱을 한 번 열어 둬요', sub: '필요한 파일이 이 기기에 저장돼요' },
     { title: '수업에 쓸 음의 손 모양 그림도 열어 둬요', sub: '한 번씩 열어 두면 그 그림이 저장돼요' },
     {
-      title: '3D는 필요한 음만 미리 열어 둬요',
-      sub: `한 번에 약 ${HAND_3D_DOWNLOAD_MB}MB, 최대 ${OFFLINE.handModels}개까지 저장돼요`,
+      title: '3D는 아무 음이나 한 번 열어 둬요',
+      sub: `약 ${HAND_3D_DOWNLOAD_MB}MB를 한 번만 받으면 모든 음이 저장돼요`,
     },
     { title: '소리와 볼륨, 무음을 확인해요', sub: '교실 스피커나 이어폰에 연결한 뒤 눌러 봐요' },
     { title: '밝은 교실이면 테마를 라이트로 바꿔요', sub: '헤더의 테마 버튼으로 바꿔요' },

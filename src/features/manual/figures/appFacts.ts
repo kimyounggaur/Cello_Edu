@@ -50,8 +50,8 @@ export const sequenceSpanSec = (bpm: number) => ((SCALE_NOTES - 1) * sequenceGap
 /** 마지막 음이 울리는 것까지 들었을 때 전체 듣기가 걸리는 시간(초, 반올림) */
 export const sequenceTotalSec = (bpm: number) => Math.round(sequenceSpanSec(bpm) + TONE.scaleDurationSec);
 
-/** public/sw.js — 오프라인에 남기는 손 모양 파일의 개수 상한 */
-export const OFFLINE = { handImages: 240, handModels: 16, networkTimeoutSec: 4 } as const;
+/** public/sw.js — 오프라인에 남기는 손 모양 그림의 개수 상한과, 저장된 화면으로 넘어가기까지 기다리는 시간 */
+export const OFFLINE = { handImages: 240, networkTimeoutSec: 4 } as const;
 
 /** 지판 탭의 동그라미 개수(키보드 Tab 정지점의 수) */
 export const BOARD_MARKER_COUNT = 44;

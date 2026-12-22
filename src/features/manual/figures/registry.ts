@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import { HAND_3D_DOWNLOAD_MB } from '../../../lib/hands';
-import { BOARD_MARKER_COUNT, HAPTICS, LABEL_SYSTEMS, OFFLINE, TEMPO, TONE, VOLUME, sequenceSpanSec } from './appFacts';
+import { BOARD_MARKER_COUNT, HAPTICS, LABEL_SYSTEMS, TEMPO, TONE, VOLUME, sequenceSpanSec } from './appFacts';
 import { B3_INFO, DEFAULT_OPTIONS } from './layout';
 import {
   POSITIONS,
@@ -177,8 +177,8 @@ const BASICS = {
     Art: InstallDesktop,
   },
   'offline-cache': {
-    alt: '인터넷 없이 보이는 범위. 앱 화면과 소리 코드는 처음 열 때 저장되고, 손 모양 그림과 3D 보기는 본 만큼만 저장되며, 글꼴은 저장되지 않아 기기 기본 글꼴로 보입니다.',
-    caption: '**무엇이 저장될까요?** 앱 본체는 미리, 그림과 3D는 열어 본 만큼만 저장돼요.',
+    alt: '인터넷 없이 보이는 범위. 앱 화면과 소리 코드는 처음 열 때 저장되고, 손 모양 그림은 본 만큼만, 3D 보기는 한 번 열면 모든 음이 저장되며, 글꼴은 저장되지 않아 기기 기본 글꼴로 보입니다.',
+    caption: '**무엇이 저장될까요?** 앱 본체는 미리, 그림은 열어 본 만큼, 3D는 한 번 열면 모두 저장돼요.',
     Art: OfflineCache,
   },
   'offline-steps': {
@@ -314,7 +314,7 @@ const HANDS = {
   },
   'v3d-enter': {
     alt: '3D 보기를 여는 세 단계. 3D로 보기 칩 누르기, 모델을 받는 동안 기다리기, 끌어서 돌려 보기.',
-    caption: '**3D 보기 열기.** 처음에만 약 1.3MB를 내려받아요.',
+    caption: `**3D 보기 열기.** 처음 한 번만 약 ${HAND_3D_DOWNLOAD_MB}MB를 내려받아요.`,
     Art: V3dEnter,
   },
   'v3d-gestures': {
@@ -561,7 +561,7 @@ const HELP = {
     Art: TeachTimeline,
   },
   'teach-prep': {
-    alt: `수업 전에 확인할 여섯 가지. 인터넷이 되는 곳에서 앱을 한 번 열어 두기, 쓸 음의 손 모양 그림을 한 번씩 열어 두기, 3D는 필요한 음만 미리 열어 두기(한 번에 약 ${HAND_3D_DOWNLOAD_MB}MB, 최대 ${OFFLINE.handModels}개 저장), 소리·볼륨·무음 확인, 밝은 교실이면 라이트 테마, 학생에게 익숙한 표기 고르기.`,
+    alt: `수업 전에 확인할 여섯 가지. 인터넷이 되는 곳에서 앱을 한 번 열어 두기, 쓸 음의 손 모양 그림을 한 번씩 열어 두기, 3D는 아무 음이나 한 번 열어 두기(약 ${HAND_3D_DOWNLOAD_MB}MB를 한 번만 받으면 모든 음 저장), 소리·볼륨·무음 확인, 밝은 교실이면 라이트 테마, 학생에게 익숙한 표기 고르기.`,
     caption: '**수업 전 확인 여섯 가지.**',
     Art: TeachPrep,
   },
