@@ -115,7 +115,6 @@ export function HandPanel({
       <div className={`hand-stage ${show3dNow ? 'hand-stage-3d' : `hand-stage-${shownView}`}`}>
         {show3dNow ? (
           <ViewerBoundary
-            key={selected.id}
             onError={(message) => {
               setShow3d(false);
               setNotice(message);
@@ -132,7 +131,6 @@ export function HandPanel({
             >
               <HandViewer3D
                 assetId={selected.id}
-                stringId={selected.info.string.id}
                 label={place}
                 onUnavailable={(message) => {
                   setShow3d(false);

@@ -1,5 +1,4 @@
-import { HAND_3D_DOWNLOAD_MB, HAND_MODEL_APPROX_MB } from '../../../lib/hands';
-import { OFFLINE } from '../figures/appFacts';
+import { HAND_3D_DOWNLOAD_MB } from '../../../lib/hands';
 import type { ChapterBody } from './types';
 
 /** 4~7장: 지판 탭 · 음 상세 시트 · 손 모양 보기 · 3D로 돌려 보기 */
@@ -234,7 +233,7 @@ export const SCREENS: ChapterBody[] = [
         items: [
           '시트에서 **크게 보기**를 눌러요.',
           `**3D로 보기 · 약 ${HAND_3D_DOWNLOAD_MB}MB** 칩을 눌러요.`,
-          '"3D 보기를 준비하는 중…", "3D 모델을 불러오는 중…" 같은 안내가 나오는 동안 잠깐 기다려요. 이미 받아 둔 모델은 바로 열려요.',
+          '"3D 보기를 준비하는 중…", "3D 모델을 불러오는 중…" 같은 안내가 나오는 동안 잠깐 기다려요. 한 번 받아 두면 다음부터는 어느 음이든 금방 열려요.',
           '"끌어서 돌려 보세요"가 나오면 끌어서 돌려 봐요. 손으로 화면을 한 번 누르면 이 안내는 사라져요.',
         ],
       },
@@ -242,7 +241,7 @@ export const SCREENS: ChapterBody[] = [
         t: 'note',
         kind: 'info',
         title: '내려받는 양',
-        text: `칩의 "약 ${HAND_3D_DOWNLOAD_MB}MB"는 처음 3D를 열 때 받는 양이에요. 3D 보기를 만드는 코드와 그 음의 3D 모델 하나가 들어 있어요. 이후 **다른 음의 3D 모델을 처음 열 때마다 약 ${HAND_MODEL_APPROX_MB}MB**를 더 받아요. 한 번 받은 것은 기기에 저장돼서(모델은 ${OFFLINE.handModels}개까지) 다시 받지 않고, 인터넷이 없어도 열려요. 데이터가 걱정되면 와이파이에서 미리 열어 두세요.`,
+        text: `칩의 "약 ${HAND_3D_DOWNLOAD_MB}MB"는 처음 3D를 열 때 **한 번만** 받는 양이에요. 3D 보기를 만드는 코드와 3D 모델이 들어 있고, 모델 하나에 **모든 운지의 손 모양**이 담겨 있어요. 기기에 저장되니 그다음부터는 다른 음을 열어도 더 받지 않고, 인터넷이 없어도 열려요. 데이터가 걱정되면 와이파이에서 한 번 열어 두세요.`,
       },
       { t: 'sec', title: '돌리고 키우기' },
       { t: 'fig', id: 'v3d-gestures' },
@@ -289,7 +288,7 @@ export const SCREENS: ChapterBody[] = [
         t: 'note',
         kind: 'tip',
         title: '3D에서 그림으로 돌아가려면',
-        text: '3D를 보는 동안 같은 자리의 칩이 **그림으로 보기**로 바뀌어요. 누르면 그림 보기로 돌아가요. 다른 운지 칩을 누르면 그 운지의 3D 모델로 바뀌고, 보는 위치와 스위치는 처음 상태가 돼요.',
+        text: '3D를 보는 동안 같은 자리의 칩이 **그림으로 보기**로 바뀌어요. 누르면 그림 보기로 돌아가요. 다른 운지 칩을 누르면 3D 속 손이 바로 그 운지로 바뀌어요. 돌려 보던 방향과 스위치는 그대로라서 두 운지를 견주어 보기 좋아요.',
       },
       {
         t: 'p',

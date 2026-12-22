@@ -338,10 +338,10 @@ export function OfflineCache() {
     },
     {
       title: '3D 보기와 3D 모델',
-      note: `한 번 열어 본 것만. 모델은 ${OFFLINE.handModels}개까지, 오래된 것부터 지워요`,
+      note: '한 번 열어 두면 모든 음의 손 모양이 한꺼번에 저장돼요',
       icon: Eye,
       tone: 'acc' as const,
-      tag: '본 만큼',
+      tag: '한 번 열면',
     },
     {
       title: '글꼴(노토 산스·세리프)',

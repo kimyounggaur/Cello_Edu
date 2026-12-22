@@ -2,7 +2,7 @@
 /**
  * 첼로 양손 운지 에셋(PNG·GLB 패키지)을 앱이 쓰는 형태로 정리한다.
  *
- *   변환:  node scripts/prepareHandAssets.mjs --png <PNG 패키지 폴더> [--glb <GLB 패키지 폴더>]
+ *   변환:  node scripts/prepareHandAssets.mjs [--png <PNG 패키지 폴더>] [--glb <GLB 패키지 폴더>]
  *   검증:  node scripts/prepareHandAssets.mjs --check
  *
  * 변환(변환 결과는 저장소에 커밋한다)
@@ -10,19 +10,26 @@
  *   public/hands/both/{id}.webp        양손 + 첼로 1536×768
  *   public/hands/right/{string}.webp   오른손(활) 자세, 현마다 1장
  *   public/hands/overview/{string}.webp 전신 자세, 현마다 1장
- *   public/models/hands/{id}.glb       3D 모델(원본 그대로 복사, 약 1.1MB × 84)
+ *   public/models/hands/cello-hands.glb  3D 모델 하나. 패키지의 GLB 84개를 첼로 1개 + 뼈대 달린 왼손 + 자세 84개로 다시 묶는다(scripts/hands/)
+ *   scripts/hands/leftHandPoses.json   패키지의 source/ik_all.npz에서 옮긴 왼손 자세 84개(관절 각도)
  *   src/data/hands/manifest.json       경로 필드를 뺀 매니페스트 — 테스트·문서용, 앱 번들에는 들어가지 않는다
  *   src/data/hands/assetVersion.generated.ts  파일 내용 해시. 주소 뒤에 ?v=로 붙어 캐시를 갱신한다
  *
- * 검증(CI에서 실행): 매니페스트의 모든 항목에 파일이 있는지, GLB 크기가 맞는지, 버전 해시가 내용과 같은지 확인한다.
+ * 검증(CI에서 실행): 매니페스트의 모든 항목에 이미지가 있는지, 3D 모델의 손끝·현·활이 제자리에 있는지(자세 84개를 모두
+ * 적용해 잰다), 버전 해시가 내용과 같은지 확인한다.
  *
  * 원본 패키지의 파일명 규칙: `{현}-{포지션}-{손가락}` (예: A-p1-1, D-open-0).
  */
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { buildHandModel } from './hands/buildHandModel.mjs';
+import { checkHandModel, describeCheck } from './hands/checkHandModel.mjs';
+import { compareWithSource, openHandModel } from './hands/handModel.mjs';
+import { SOLUTION_FIELDS } from './hands/handSkeleton.mjs';
+import { readNpz } from './hands/npz.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_HANDS = join(ROOT, 'public', 'hands');
@@ -30,6 +37,8 @@ const PUBLIC_MODELS = join(ROOT, 'public', 'models', 'hands');
 const DATA_DIR = join(ROOT, 'src', 'data', 'hands');
 const MANIFEST_OUT = join(DATA_DIR, 'manifest.json');
 const VERSION_OUT = join(DATA_DIR, 'assetVersion.generated.ts');
+const MODEL_FILE = 'cello-hands.glb';
+const POSES_OUT = join(ROOT, 'scripts', 'hands', 'leftHandPoses.json');
 
 /** 이미지 종류별 WebP 설정. alpha(투명 배경)는 무손실에 가깝게 유지한다. */
 const WEBP = {
@@ -41,6 +50,7 @@ const WEBP = {
 
 const STRING_IDS = ['C', 'G', 'D', 'A'];
 const PATH_FIELDS = ['glb', 'pngLeftHand', 'pngRightHand', 'pngBothHands'];
+const DROPPED_FIELDS = [...PATH_FIELDS, 'glbBytes'];
 
 class UsageError extends Error {}
 
@@ -70,7 +80,7 @@ export function validatePackageManifest(manifest, label = 'manifest') {
   return manifest;
 }
 
-/** 앱 저장소에 보관할 매니페스트: 파일 경로 필드를 빼고(경로는 규칙으로 계산) 나머지는 그대로 둔다. */
+/** 앱 저장소에 보관할 매니페스트: 원본 파일의 경로·크기를 빼고(앱 경로는 규칙으로 계산) 나머지는 그대로 둔다. */
 export function normalizeManifest(manifest) {
   return {
     version: manifest.version,
@@ -78,7 +88,7 @@ export function normalizeManifest(manifest) {
     stringLengthMm: manifest.stringLengthMm,
     placements: manifest.placements.map((placement) => {
       const copy = { ...placement };
-      for (const field of PATH_FIELDS) delete copy[field];
+      for (const field of DROPPED_FIELDS) delete copy[field];
       return copy;
     }),
   };
@@ -101,7 +111,7 @@ export const HANDS_MODEL_VERSION = '${modelVersion}';
 `;
 }
 
-export function expectedFiles(manifest) {
+export function expectedImages(manifest) {
   const images = [];
   for (const placement of manifest.placements) {
     images.push(`left/${placement.id}.webp`, `both/${placement.id}.webp`);
@@ -109,8 +119,26 @@ export function expectedFiles(manifest) {
   for (const stringId of new Set(manifest.placements.map((placement) => placement.string))) {
     images.push(`right/${stringId}.webp`, `overview/${stringId}.webp`);
   }
-  const models = manifest.placements.map((placement) => `${placement.id}.glb`);
-  return { images, models };
+  return images;
+}
+
+/** 자세 값을 사람이 읽을 수 있는 JSON으로: 자세 하나가 한 줄. 각도·길이는 화면에서 구분되지 않는 자리까지만 남긴다. */
+export function posesSource(placements, solutions) {
+  const round = (value, digits) => Number(value.toFixed(digits));
+  const lines = placements.map(({ id }) => {
+    if (solutions[id]?.length !== SOLUTION_FIELDS.length)
+      throw new UsageError(`${id}: 자세 값이 없거나 개수가 다릅니다`);
+    const values = solutions[id].map((value, i) => round(value, SOLUTION_FIELDS[i].startsWith('hand.rot') ? 6 : 3));
+    return `    ${JSON.stringify(id)}: [${values.join(', ')}]`;
+  });
+  return `{
+  "about": "왼손 자세 84개. 관절은 도(°), hand.rotX·Y·Z는 회전 벡터(라디안), hand.x·y·z는 손목의 자리(mm, 첼로 좌표). 뜻은 handSkeleton.mjs 참고",
+  "fields": ${JSON.stringify(SOLUTION_FIELDS)},
+  "poses": {
+${lines.join(',\n')}
+  }
+}
+`;
 }
 
 // ───────────────────────────── 입출력 ─────────────────────────────
@@ -138,19 +166,17 @@ async function runInBatches(items, size, task) {
 
 const formatMb = (bytes) => `${(bytes / 1024 / 1024).toFixed(1)}MB`;
 
-async function convert({ png, glb }) {
-  const pngDir = resolve(png);
-  const pngManifest = validatePackageManifest(await readJson(join(pngDir, 'manifest.json')), 'PNG 패키지');
+async function convertImages(pngDir, manifest) {
   const { default: sharp } = await import('sharp');
 
   // 변환 전에 필요한 원본이 다 있는지부터 확인한다.
   const jobs = [];
-  for (const placement of pngManifest.placements) {
+  for (const placement of manifest.placements) {
     jobs.push({ kind: 'left', from: join(pngDir, placement.pngLeftHand), to: `left/${placement.id}.webp` });
     jobs.push({ kind: 'both', from: join(pngDir, placement.pngBothHands), to: `both/${placement.id}.webp` });
   }
   for (const stringId of STRING_IDS) {
-    const sample = pngManifest.placements.find((placement) => placement.string === stringId);
+    const sample = manifest.placements.find((placement) => placement.string === stringId);
     jobs.push({ kind: 'right', from: join(pngDir, sample.pngRightHand), to: `right/${stringId}.webp` });
     jobs.push({
       kind: 'overview',
@@ -172,71 +198,82 @@ async function convert({ png, glb }) {
     webpBytes += info.size;
   });
   console.info(`이미지 ${jobs.length}장 변환: ${formatMb(pngBytes)} → ${formatMb(webpBytes)}`);
-
-  if (glb) {
-    const glbDir = resolve(glb);
-    const glbManifest = validatePackageManifest(await readJson(join(glbDir, 'manifest.json')), 'GLB 패키지');
-    const sameIds =
-      JSON.stringify(glbManifest.placements.map((p) => p.id)) ===
-      JSON.stringify(pngManifest.placements.map((p) => p.id));
-    if (!sameIds) throw new UsageError('PNG 패키지와 GLB 패키지의 항목 목록(id)이 다릅니다');
-    await mkdir(PUBLIC_MODELS, { recursive: true });
-    let glbBytes = 0;
-    await runInBatches(glbManifest.placements, 8, async (placement) => {
-      const from = join(glbDir, placement.glb);
-      if (!(await exists(from))) throw new UsageError(`GLB 파일이 없습니다: ${from}`);
-      const size = (await stat(from)).size;
-      if (size !== placement.glbBytes)
-        throw new UsageError(`${placement.id}: GLB 크기 불일치(매니페스트 ${placement.glbBytes}, 실제 ${size})`);
-      await copyFile(from, join(PUBLIC_MODELS, `${placement.id}.glb`));
-      glbBytes += size;
-    });
-    console.info(`GLB ${glbManifest.placements.length}개 복사: ${formatMb(glbBytes)}`);
-  }
-
-  await mkdir(DATA_DIR, { recursive: true });
-  const normalized = normalizeManifest(pngManifest);
-  await writeFile(MANIFEST_OUT, `${JSON.stringify(normalized, null, 2)}\n`);
-  console.info(`매니페스트 저장: ${relative(ROOT, MANIFEST_OUT)} (${normalized.placements.length}개)`);
-
-  await writeVersionFile(normalized);
 }
 
-async function writeVersionFile(manifest) {
-  const { images, models } = expectedFiles(manifest);
-  const imageVersion = contentVersion(await readAll(PUBLIC_HANDS, images));
-  const modelVersion = (await exists(PUBLIC_MODELS))
-    ? contentVersion(await readAll(PUBLIC_MODELS, models))
-    : '00000000';
-  await writeFile(VERSION_OUT, versionFileSource(imageVersion, modelVersion));
-  console.info(`버전 해시: 이미지 ${imageVersion}, 모델 ${modelVersion}`);
+async function convertModels(glbDir, manifest) {
+  const { placements } = manifest;
+  const files = placements.map((placement) => join(glbDir, placement.glb));
+  for (const file of files) if (!(await exists(file))) throw new UsageError(`GLB 파일이 없습니다: ${file}`);
+
+  // 자세 값은 패키지에 있으면 새로 옮기고, 없으면 저장소에 있는 것을 쓴다.
+  const solved = join(glbDir, 'source', 'ik_all.npz');
+  if (await exists(solved)) await writeFile(POSES_OUT, posesSource(placements, await readNpz(solved)));
+  const { poses: solutions } = await readJson(POSES_OUT);
+
+  const { bytes, source } = await buildHandModel({ files, placements, solutions, log: console.info });
+  const target = join(PUBLIC_MODELS, MODEL_FILE);
+  await mkdir(PUBLIC_MODELS, { recursive: true });
+  await writeFile(target, bytes);
+  const { rms, p99, max } = compareWithSource(await openHandModel(target), source);
+  const sizes = await Promise.all(files.map(async (file) => (await stat(file)).size));
+  console.info(
+    `GLB ${files.length}개 → 1개: ${formatMb(sizes.reduce((a, b) => a + b, 0))} → ${formatMb(bytes.length)}`,
+  );
+  console.info(`원본 왼손과의 차이: 평균 ${rms.toFixed(2)}mm · 99% ${p99.toFixed(2)}mm · 최대 ${max.toFixed(1)}mm`);
+}
+
+async function convert({ png, glb }) {
+  const packages = [];
+  for (const [label, dir] of [
+    ['PNG 패키지', png],
+    ['GLB 패키지', glb],
+  ])
+    if (dir) packages.push(validatePackageManifest(await readJson(join(resolve(dir), 'manifest.json')), label));
+  const [manifest] = packages;
+  const idsOf = ({ placements }) => JSON.stringify(placements.map(({ id }) => id));
+  if (packages.some((other) => idsOf(other) !== idsOf(manifest)))
+    throw new UsageError('PNG 패키지와 GLB 패키지의 항목 목록(id)이 다릅니다');
+
+  if (png) await convertImages(resolve(png), manifest);
+  if (glb) await convertModels(resolve(glb), packages.at(-1));
+
+  await mkdir(DATA_DIR, { recursive: true });
+  const normalized = normalizeManifest(manifest);
+  await writeFile(MANIFEST_OUT, `${JSON.stringify(normalized, null, 2)}\n`);
+  console.info(`매니페스트 저장: ${relative(ROOT, MANIFEST_OUT)} (${normalized.placements.length}개)`);
+  await writeFile(VERSION_OUT, await currentVersionSource(normalized));
+}
+
+async function currentVersionSource(manifest) {
+  const images = await readAll(PUBLIC_HANDS, expectedImages(manifest));
+  const models = await readAll(PUBLIC_MODELS, [MODEL_FILE]);
+  return versionFileSource(contentVersion(images), contentVersion(models));
 }
 
 async function check() {
-  const problems = [];
   const manifest = await readJson(MANIFEST_OUT).catch(() => {
     throw new UsageError(
       `${relative(ROOT, MANIFEST_OUT)}를 읽을 수 없습니다. \`npm run hands:prepare -- --png <폴더> --glb <폴더>\`로 만드세요.`,
     );
   });
-  const { images, models } = expectedFiles(manifest);
-
+  const problems = [];
+  const images = expectedImages(manifest);
   for (const name of images)
     if (!(await exists(join(PUBLIC_HANDS, name)))) problems.push(`이미지 없음: public/hands/${name}`);
-  for (const placement of manifest.placements) {
-    const path = join(PUBLIC_MODELS, `${placement.id}.glb`);
-    if (!(await exists(path))) problems.push(`모델 없음: public/models/hands/${placement.id}.glb`);
-    else if ((await stat(path)).size !== placement.glbBytes)
-      problems.push(`모델 크기가 매니페스트와 다름: ${placement.id}.glb`);
+
+  const models = await readdir(PUBLIC_MODELS).catch(() => []);
+  let model;
+  if (!models.includes(MODEL_FILE)) problems.push(`모델 없음: public/models/hands/${MODEL_FILE}`);
+  else {
+    model = await checkHandModel(join(PUBLIC_MODELS, MODEL_FILE), manifest.placements);
+    problems.push(...model.problems);
   }
+  for (const name of models)
+    if (name !== MODEL_FILE) problems.push(`앱이 쓰지 않는 파일(배포에 그대로 실립니다): public/models/hands/${name}`);
 
   if (problems.length === 0) {
     const current = await readFile(VERSION_OUT, 'utf8').catch(() => '');
-    const expected = versionFileSource(
-      contentVersion(await readAll(PUBLIC_HANDS, images)),
-      contentVersion(await readAll(PUBLIC_MODELS, models)),
-    );
-    if (current !== expected)
+    if (current !== (await currentVersionSource(manifest)))
       problems.push(
         `${relative(ROOT, VERSION_OUT)}가 파일 내용과 다릅니다 — \`npm run hands:prepare\`를 다시 실행하세요`,
       );
@@ -245,7 +282,9 @@ async function check() {
   if (problems.length > 0) {
     throw new UsageError(`손 모양 에셋 검증 실패 (${problems.length}건)\n  - ${problems.slice(0, 20).join('\n  - ')}`);
   }
-  console.info(`손 모양 에셋 OK — 이미지 ${images.length}장, 모델 ${models.length}개`);
+  console.info(
+    `손 모양 에셋 OK — 이미지 ${images.length}장, 3D 모델 1개(자세 ${manifest.placements.length}개, ${describeCheck(model)})`,
+  );
 }
 
 async function main() {
@@ -253,9 +292,9 @@ async function main() {
     options: { png: { type: 'string' }, glb: { type: 'string' }, check: { type: 'boolean', default: false } },
   });
   if (values.check) return check();
-  if (!values.png) {
+  if (!values.png && !values.glb) {
     throw new UsageError(
-      '사용법: node scripts/prepareHandAssets.mjs --png <PNG 패키지 폴더> [--glb <GLB 패키지 폴더>]\n       node scripts/prepareHandAssets.mjs --check',
+      '사용법: node scripts/prepareHandAssets.mjs [--png <PNG 패키지 폴더>] [--glb <GLB 패키지 폴더>]\n       node scripts/prepareHandAssets.mjs --check',
     );
   }
   return convert(values);

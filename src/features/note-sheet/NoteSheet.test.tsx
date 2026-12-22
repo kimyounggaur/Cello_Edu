@@ -96,7 +96,7 @@ describe('음 상세 시트의 손 모양 패널', () => {
     const kinds = screen.getByRole('group', { name: '그림 종류' });
     expect(within(kinds).getByRole('button', { name: '왼손' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(kinds).getByRole('button', { name: '양손' })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByRole('button', { name: /3D로 보기 · 약 1\.3MB/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /3D로 보기 · 약 2MB/ })).toBeInTheDocument();
 
     const options = screen.getByRole('group', { name: '같은 소리를 내는 운지' });
     const chips = within(options).getAllByRole('button');
