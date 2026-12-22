@@ -233,6 +233,90 @@ export function fitWeights({ targets, transforms, distanceToBone, iterations = 6
   return { rest, influences };
 }
 
+/**
+ * 살이 접혀 맞닿는 자리(손가락 뿌리 안쪽)를 잇는다. 원본 자세에서는 늘 접혀 있어, 정점마다 따로 맞추면 이웃한 두 정점이
+ * 서로 다른 뼈에 붙는다. 그대로 두면 원본보다 손가락을 더 들었을 때 그 사이의 면이 톱니처럼 찢어져 보인다.
+ * 가중치가 갑자기 바뀌는 모서리의 둘레만 이웃과 섞어 고르게 하고, 기준 모양을 다시 구한다.
+ * 그 자리는 원본의 법선도 제멋대로라서 기준 모양의 면에서 새로 구한다.
+ * @param triangles 면의 정점 번호
+ * @returns {{ rest, influences, folds: { share, normals } }} share는 정점마다 손을 댄 정도(0~1)
+ */
+export function sewFolds({ targets, transforms, rest, influences, triangles }) {
+  const vertexCount = influences.length;
+  const boneCount = transforms[0].length;
+  const JUMP = 0.3; // 이웃과 가중치가 이만큼 넘게 다르면 끊긴 자리로 본다
+  const RINGS = 3; // 끊긴 자리에서 이만큼 떨어진 정점까지 섞는다
+  const ROUNDS = 24;
+
+  // UV 경계에서 둘로 나뉜 정점은 같은 점으로 본다(따로 움직이면 틈이 벌어진다).
+  const sameAs = new Map();
+  const point = Int32Array.from({ length: vertexCount }, (_, v) => {
+    const key = Array.from(targets.subarray(v * 3, v * 3 + 3), (value) => value.toFixed(3)).join();
+    if (!sameAs.has(key)) sameAs.set(key, v);
+    return sameAs.get(key);
+  });
+  const neighbours = Array.from({ length: vertexCount }, () => new Set());
+  for (let i = 0; i < triangles.length; i += 1) {
+    const [from, to] = [i, i % 3 === 2 ? i - 2 : i + 1].map((corner) => point[triangles[corner]]);
+    if (from === to) continue;
+    neighbours[from].add(to);
+    neighbours[to].add(from);
+  }
+
+  let dense = influences.map(({ bones, weights }) => {
+    const row = new Float64Array(boneCount);
+    bones.forEach((bone, i) => (row[bone] = weights[i]));
+    return row;
+  });
+  const jump = (a, b) => dense[a].reduce((sum, value, bone) => sum + Math.abs(value - dense[b][bone]), 0) / 2;
+  const share = new Float64Array(vertexCount);
+  let edge = new Set(
+    Array.from(neighbours.keys()).filter((v) => [...neighbours[v]].some((other) => jump(v, other) > JUMP)),
+  );
+  const reached = new Set(edge);
+  for (let ring = 0; ring <= RINGS; ring += 1) {
+    for (const v of edge) share[v] = 1 - ring / (RINGS + 1);
+    edge = new Set([...edge].flatMap((v) => [...neighbours[v]]).filter((v) => !reached.has(v)));
+    for (const v of edge) reached.add(v);
+  }
+  for (let round = 0; round < ROUNDS; round += 1)
+    dense = dense.map((row, v) => {
+      if (share[v] === 0) return row;
+      const mean = new Float64Array(boneCount);
+      for (const other of neighbours[v])
+        dense[other].forEach((value, bone) => (mean[bone] += value / neighbours[v].size));
+      return row.map((value, bone) => value + 0.5 * share[v] * (mean[bone] - value));
+    });
+
+  const sewn = influences.map((influence, v) => {
+    if (share[point[v]] === 0) return influence;
+    const row = dense[point[v]];
+    const bones = Array.from(row.keys())
+      .sort((a, b) => row[b] - row[a])
+      .slice(0, MAX_INFLUENCES)
+      .filter((bone) => row[bone] > 1e-3);
+    const total = bones.reduce((sum, bone) => sum + row[bone], 0);
+    return { bones, weights: Float64Array.from(bones, (bone) => row[bone] / total) };
+  });
+  const shape = Float64Array.from(rest);
+  solveRest({ targets, transforms, influences: sewn, rest: shape });
+
+  const sums = new Float64Array(vertexCount * 3);
+  for (let i = 0; i < triangles.length; i += 3) {
+    const [a, b, c] = triangles.subarray(i, i + 3);
+    const [u, w] = [b, c].map((v) => [0, 1, 2].map((axis) => shape[v * 3 + axis] - shape[a * 3 + axis]));
+    const face = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    for (const v of [a, b, c]) for (let axis = 0; axis < 3; axis += 1) sums[point[v] * 3 + axis] += face[axis];
+  }
+  const normals = new Float64Array(vertexCount * 3);
+  for (let v = 0; v < vertexCount; v += 1) {
+    const sum = sums.subarray(point[v] * 3, point[v] * 3 + 3);
+    const length = Math.hypot(...sum) || 1;
+    for (let axis = 0; axis < 3; axis += 1) normals[v * 3 + axis] = sum[axis] / length;
+  }
+  return { rest: shape, influences: sewn, folds: { share: Float64Array.from(point, (v) => share[v]), normals } };
+}
+
 /** 가중치를 고정하고 기준 모양을 최소제곱으로 다시 구한다. */
 function solveRest({ targets, transforms, influences, rest }) {
   const vertexCount = influences.length;
@@ -259,7 +343,7 @@ function solveRest({ targets, transforms, influences, rest }) {
  * 뼈로 움직인 뒤에도 남는 차이를 보정 모양 `count`개로 줄인다(기준 자세로 되돌린 뒤 주성분 분석).
  * 법선도 같은 세기로 함께 보정한다. 세기는 자세마다 다르고, 모양마다 최대 절댓값이 1이 되게 맞춘다.
  */
-export function fitCorrectives({ targets, normals, transforms, rest, influences, count }) {
+export function fitCorrectives({ targets, normals, transforms, rest, influences, folds, count }) {
   const poseCount = transforms.length;
   const vertexCount = influences.length;
   const residual = new Float32Array(poseCount * vertexCount * 3);
@@ -281,9 +365,12 @@ export function fitCorrectives({ targets, normals, transforms, rest, influences,
           inverse[i * 3] * normals[at] + inverse[i * 3 + 1] * normals[at + 1] + inverse[i * 3 + 2] * normals[at + 2];
       }
       const length = Math.hypot(...n) || 1;
+      const sewn = Math.min(1, folds.share[v] * 2);
+      const mixed = n.map((value, i) => (1 - sewn) * (value / length) + sewn * folds.normals[v * 3 + i]);
+      const mixedLength = Math.hypot(...mixed) || 1;
       for (let i = 0; i < 3; i += 1) {
-        localNormals[at + i] = n[i] / length;
-        restNormals[v * 3 + i] += n[i] / length;
+        localNormals[at + i] = mixed[i] / mixedLength;
+        restNormals[v * 3 + i] += mixed[i] / mixedLength;
       }
     }
     const length = Math.hypot(restNormals[v * 3], restNormals[v * 3 + 1], restNormals[v * 3 + 2]) || 1;
