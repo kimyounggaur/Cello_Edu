@@ -434,3 +434,13 @@ export function FrequencyIcon() {
     </Mini>
   );
 }
+
+/** 악보의 활 기호: 내림활 ⊓, 올림활 V */
+export function BowMarksIcon() {
+  return (
+    <Mini>
+      <path d="M 14 50 V 24 H 38 V 50" fill="none" strokeWidth={4.5} className="ln c-acc" />
+      <path d="M 58 24 L 70 50 L 82 24" fill="none" strokeWidth={4} className="ln c-acc" />
+    </Mini>
+  );
+}

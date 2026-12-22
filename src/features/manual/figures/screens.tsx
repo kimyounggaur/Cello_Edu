@@ -2,14 +2,18 @@ import {
   BookOpen,
   Box,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   CircleCheck,
   CircleHelp,
   Gauge,
   Hand,
   Moon,
+  Pause,
   Play,
   Settings,
+  SkipBack,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -22,18 +26,20 @@ import {
   POSITIONS,
   allPlacementsForPc,
   displayName,
+  markerId,
   noteFor,
   placementToNoteInfo,
-  scaleStepMidi,
   scientificPitch,
 } from '../../../lib/celloData';
 import { HAND_3D_DOWNLOAD_MB, handFingerSummary, handOptions, handPlaceLabel } from '../../../lib/hands';
 import { buildQuizQuestion } from '../../../lib/practice';
 import { createFingerboardGeometry, placeMarkers } from '../../fingerboard/geometry';
 import type { MarkerOptions } from '../../fingerboard/types';
+import { planScale, scaleNotes } from '../../performance/score';
+import { BOW_LABELS, placeText } from '../../scales/noteText';
 import { Txt } from '../../rulebook/figures/svg';
 import { Ico, IcoC, PillBtn, TxtB } from './kit';
-import { B3_INFO, BOARD, DEFAULT_OPTIONS, wrapText } from './layout';
+import { B3_INFO, BOARD, DEFAULT_OPTIONS, SCALES_BOARD_Y, wrapText } from './layout';
 
 /**
  * 앱 화면 모형 (360 × 740 화면 좌표).
@@ -135,17 +141,26 @@ export function BoardMock({
   compact = false,
   options = DEFAULT_OPTIONS,
   selectedMidi = null,
+  selectedPlace = null,
   highlightPc = null,
+  fingerings,
 }: {
   y: number;
   compact?: boolean;
   options?: MarkerOptions;
   selectedMidi?: number | null;
+  /** 이 자리(마커 id) 하나만 켠다. */
+  selectedPlace?: string | null;
   highlightPc?: number | null;
+  /** 자리마다 쓸 운지(음계 탭) */
+  fingerings?: ReadonlyMap<string, NoteInfo>;
 }) {
   const uid = useId().replace(/:/g, '');
   const g = createFingerboardGeometry(compact);
-  const markers = placeMarkers(g, options);
+  const markers = placeMarkers(g, options).map((marker) => ({
+    ...marker,
+    info: fingerings?.get(marker.id) ?? marker.info,
+  }));
   const { scale, cx } = compact ? BOARD.compact : BOARD.full;
   const x0 = cx - g.centerX * scale;
   const { centerX, nutY, boardBottomY } = g;
@@ -252,7 +267,7 @@ export function BoardMock({
             );
           })}
           {markers.map((marker) => {
-            const selected = selectedMidi === marker.info.midi;
+            const selected = selectedMidi === marker.info.midi || selectedPlace === marker.id;
             const lit = highlightPc !== null && marker.info.pc === highlightPc;
             const r = selected ? 17 : lit ? 15 : marker.isNatural ? 12 : 10.5;
             const ink = marker.isNatural ? '#211a12' : '#f4ecd8';
@@ -670,22 +685,86 @@ export function PracticeScreen({
   );
 }
 
-/** 음계 탭 */
+/** 악보의 활 기호: 내림활 ⊓, 올림활 V. (x, y)는 왼쪽 위, 한 변이 size인 네모 안에 그린다. */
+export function BowMark({ x, y, size = 15, down }: { x: number; y: number; size?: number; down: boolean }) {
+  const s = size / 16;
+  return (
+    <path
+      d={down ? 'M2 14V3h12v11' : 'M2 2l6 12 6-12'}
+      transform={`translate(${x} ${y}) scale(${s})`}
+      fill="none"
+      strokeWidth={2.4}
+      className="ln c-dim"
+    />
+  );
+}
+
+/** 음계 탭의 "지금 켜는 음" 줄. y는 줄의 윗변이다. */
+export function NowStrip({ y, scaleIndex = 0, step = 0 }: { y: number; scaleIndex?: number; step?: number }) {
+  const plan = planScale(SCALES[scaleIndex]);
+  const note = plan[step];
+  return (
+    <g>
+      <Txt x={62} y={y + 35} size={40} weight={800} tone="acc">
+        {displayName(note.info.midi, 'solfegeFixed')}
+      </Txt>
+      <Txt x={107} y={y + 16} size={15.5} anchor="start" weight={800}>
+        {placeText(note)}
+      </Txt>
+      <BowMark x={107} y={y + 25} down={note.bow === 'down'} />
+      <Txt x={129} y={y + 37} size={14} anchor="start" tone="dim" weight={700}>
+        {BOW_LABELS[note.bow]}
+      </Txt>
+      <Txt x={329} y={y + 13} size={12.5} anchor="end" tone="dim" weight={600}>
+        {`${step + 1} / ${plan.length}`}
+      </Txt>
+    </g>
+  );
+}
+
+/** 처음으로 · 앞 음 · 전체 듣기 · 다음 음 */
+export function Transport({ y, playing = false }: { y: number; playing?: boolean }) {
+  return (
+    <g>
+      {(
+        [
+          [SkipBack, 55, 20],
+          [ChevronLeft, 111, 24],
+          [ChevronRight, 305, 24],
+        ] as const
+      ).map(([icon, cx, size]) => (
+        <g key={cx}>
+          <circle cx={cx} cy={y + 24} r={24} className="m-btn" />
+          <IcoC icon={icon} cx={cx} cy={y + 24} size={size} />
+        </g>
+      ))}
+      <rect x={143} y={y} width={130} height={48} rx={24} className="m-gold" />
+      <IcoC icon={playing ? Pause : Play} cx={171} cy={y + 24} size={18} color="#21170e" />
+      <TxtB x={217} y={y + 30} size={16} weight={800} color="#21170e">
+        {playing ? '일시정지' : '전체 듣기'}
+      </TxtB>
+    </g>
+  );
+}
+
+/** 음계 탭. step을 주면 그 음을 켜는 중이고, 단계 칸과 지판의 자리가 함께 켜진다. */
 export function ScalesScreen({
   scaleIndex = 0,
   bpm = 76,
   step = null,
+  playing = false,
   bare = false,
 }: {
   scaleIndex?: number;
   bpm?: number;
   step?: number | null;
+  playing?: boolean;
   bare?: boolean;
 }) {
   const scale = SCALES[scaleIndex];
-  const midis = scale.steps.map(scaleStepMidi);
+  const notes = scaleNotes(scale, DEFAULT_OPTIONS);
+  const placeOf = ({ string, semitone }: NoteInfo) => markerId(string.id, semitone);
   const t = (bpm - 48) / (132 - 48);
-  const selected = step === null ? null : midis[step];
   return (
     <g>
       <HeaderBar />
@@ -700,46 +779,56 @@ export function ScalesScreen({
           장조를 익힙니다.
         </Txt>
       </HeroCard>
-      <rect x={14} y={191} width={332} height={225} rx={14} className="m-card" />
-      <Txt x={31} y={222} size={14} anchor="start" tone="dim" weight={800}>
+      <rect x={14} y={187} width={332} height={274} rx={8} className="m-card" />
+      <Txt x={31} y={220} size={14} anchor="start" tone="dim" weight={800}>
         음계
       </Txt>
-      <Txt x={35} y={262} size={15.5} anchor="start" weight={800}>
+      <Txt x={35} y={261} size={15.5} anchor="start" weight={800}>
         {scale.name}
       </Txt>
-      <Ico icon={ChevronDown} x={312} y={253} size={18} />
-      <Txt x={31} y={306} size={14} anchor="start" tone="dim" weight={800}>
+      <Ico icon={ChevronDown} x={312} y={247} size={18} />
+      <Txt x={31} y={304} size={14} anchor="start" tone="dim" weight={800}>
         {`템포 ${bpm}`}
       </Txt>
       <rect x={32} y={324} width={296} height={9} rx={4.5} className="m-track" />
       <rect x={32} y={324} width={296 * t} height={9} rx={4.5} className="m-gold" />
-      <circle cx={32 + 296 * t} cy={328.5} r={13} className="m-gold" />
-      <rect x={31} y={352} width={298} height={48} rx={24} className="m-gold" />
-      <IcoC icon={Play} cx={150} cy={376} size={18} color="#21170e" />
-      <TxtB x={196} y={382} size={16} weight={800} color="#21170e">
-        전체 듣기
+      <circle cx={32 + 296 * t} cy={328.5} r={8} className="m-gold" />
+      <PillBtn x={31} y={348} w={83} h={44} label="느리게 ½" size={13.6} />
+      <PillBtn x={122} y={348} w={55} h={44} label="반복" size={13.6} />
+      <rect x={133} y={400} width={196} height={44} rx={22} className="m-btn" />
+      <Ico icon={Box} x={147} y={414} size={16} tone="acc" />
+      <TxtB x={242} y={427} size={13.2} weight={800} tone="acc">
+        {`양손 3D로 보기 · 약 ${HAND_3D_DOWNLOAD_MB}MB`}
       </TxtB>
-      {midis.map((midi, index) => {
+
+      <rect x={14} y={475} width={332} height={133} rx={8} className="m-card" />
+      <NowStrip y={490} scaleIndex={scaleIndex} step={step ?? 0} />
+      <Transport y={544} playing={playing} />
+
+      {notes.map((note, index) => {
         const x = 14 + (index % 4) * 85;
-        const y = 431 + Math.floor(index / 4) * 81;
-        const on = selected === midi;
+        const y = 621 + Math.floor(index / 4) * 82;
         return (
-          <g key={`${midi}-${index}`}>
-            <rect x={x} y={y} width={77} height={72} rx={12} className={on ? 'm-active' : 'm-card'} />
+          <g key={placeOf(note)}>
+            <rect x={x} y={y} width={77} height={74} rx={8} className={index === step ? 'm-active' : 'm-card'} />
             <Txt x={x + 38.5} y={y + 20} size={12} weight={800} tone="acc">
               {index + 1}
             </Txt>
-            <Txt x={x + 38.5} y={y + 43} size={17.5} weight={800}>
-              {scientificPitch(midi, 'sharp')}
+            <Txt x={x + 38.5} y={y + 44} size={17.5} weight={800}>
+              {scientificPitch(note.midi, 'sharp')}
             </Txt>
-            <Txt x={x + 38.5} y={y + 62} size={12.5} tone="dim" weight={500}>
-              {displayName(midi, 'solfegeFixed')}
+            <Txt x={x + 38.5} y={y + 63} size={12.5} tone="dim" weight={500}>
+              {note.solfege}
             </Txt>
           </g>
         );
       })}
-      <rect x={14} y={601} width={332} height={440} rx={14} className="m-card" />
-      <BoardMock y={603} compact selectedMidi={selected} />
+      <BoardMock
+        y={SCALES_BOARD_Y}
+        compact
+        selectedPlace={step === null ? null : placeOf(notes[step])}
+        fingerings={new Map(notes.map((note) => [placeOf(note), note]))}
+      />
       {!bare && (
         <>
           <MiniBar label={null} />

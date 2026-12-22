@@ -268,7 +268,7 @@ export function TeachTimeline() {
     { time: '2–4분', title: '손 모양 보기', sub: '동그라미를 눌러 시트의 손 모양 그림을 함께 봐요' },
     { time: '4–6분', title: '음 찾기', sub: '계이름 하나를 정해 찾기 탭에서 자리를 찾아요' },
     { time: '6–8분', title: '연습 탭 해 보기', sub: '문제를 읽고 눌러 봐요. 지금은 점수보다 안내 문구가 중심이에요' },
-    { time: '8–10분', title: '음계 따라 하기', sub: '다장조 전체 듣기 뒤에 한 음씩 짚으며 따라 해요' },
+    { time: '8–10분', title: '음계 따라 하기', sub: '양손 3D로 다장조를 보고, 한 음씩 멈춰 가며 따라 켜요' },
   ];
   const plan = planCards(steps, { title: 15, sub: 20 }, { minH: 54 });
   return (

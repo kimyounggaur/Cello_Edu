@@ -44,6 +44,9 @@ export const BOARD = {
   compact: { scale: 0.922, cx: 186.5 },
 } as const;
 
+/** 음계 탭에서 작은 지판의 윗변이 놓이는 화면 y */
+export const SCALES_BOARD_Y = 790;
+
 /** 공백 기준으로 글을 max 글자 안쪽 줄로 나눈다(삽화 안의 짧은 글 줄바꿈용). */
 export function wrapText(text: string, max: number): string[] {
   const lines: string[] = [];

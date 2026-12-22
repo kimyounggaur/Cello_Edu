@@ -5,7 +5,7 @@ import { BOARD, DEFAULT_OPTIONS } from './layout';
 /**
  * 지판 위 한 칸(현, 반음 위치)의 동그라미가 화면 좌표(360×740)에서 놓이는 자리.
  * BoardMock과 같은 지오메트리를 써서 삽화의 번호표·확대 위치가 그림과 어긋나지 않게 한다.
- * top은 지판 SVG의 윗변이 놓이는 화면 y(지판 탭 210, 찾기·음계 탭의 작은 지판은 각각 457·603).
+ * top은 지판 SVG의 윗변이 놓이는 화면 y(지판 탭 210, 찾기 탭의 작은 지판 457, 음계 탭 SCALES_BOARD_Y).
  */
 export function boardPoint(string: StringId, semitone: number, options: { compact?: boolean; top?: number } = {}) {
   const compact = options.compact ?? false;

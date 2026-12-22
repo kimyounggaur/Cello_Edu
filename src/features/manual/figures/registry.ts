@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import { HAND_3D_DOWNLOAD_MB } from '../../../lib/hands';
-import { BOARD_MARKER_COUNT, HAPTICS, LABEL_SYSTEMS, TEMPO, TONE, VOLUME, sequenceSpanSec } from './appFacts';
+import { BOARD_MARKER_COUNT, HAPTICS, LABEL_SYSTEMS, SLOW_RATE, TEMPO, TONE, VOLUME, scaleTotalSec } from './appFacts';
 import { B3_INFO, DEFAULT_OPTIONS } from './layout';
 import {
   POSITIONS,
@@ -88,9 +88,11 @@ import {
   PracticeLimit,
   PracticeMetrics,
   PracticeScreenFig,
+  ScalesBow,
   ScalesFingers,
   ScalesIntervals,
   ScalesScreenFig,
+  ScalesStageFig,
   ScalesSteps,
   ScalesTempo,
 } from './FigsTabs';
@@ -107,6 +109,7 @@ import {
   V3dEnter,
   V3dFallback,
   V3dGestures,
+  V3dPlay,
   V3dToggles,
 } from './FigsHands';
 
@@ -322,9 +325,14 @@ const HANDS = {
     caption: '**손짓 세 가지.** 옮기기(이동)는 막아 두었어요.',
     Art: V3dGestures,
   },
+  'v3d-play': {
+    alt: '이 음 연주 보기의 세 순간. 손가락이 줄 위에 들려 있다가 내려와 누르고, 활이 내림활로 한 번 지나가고, 마지막 모습으로 멈춥니다.',
+    caption: '**이 음 연주 보기.** 한 활을 천천히 긋는 동안 두 손을 함께 봐요.',
+    Art: V3dPlay,
+  },
   'v3d-cameras': {
-    alt: '보는 위치 세 가지. 1 왼손, 2 오른손, 3 전체. 칩을 누르면 카메라가 해당 부분으로 옮겨 갑니다.',
-    caption: '**보는 위치.** 1 왼손, 2 오른손(활), 3 전체.',
+    alt: '보는 위치 네 가지. 1 왼손, 2 오른손, 3 왼손과 오른손을 나란히 보여 주는 양손, 4 전체. 칩을 누르면 카메라가 해당 부분으로 옮겨 갑니다.',
+    caption: '**보는 위치.** 1 왼손, 2 오른손(활), 3 양손, 4 전체.',
     Art: V3dCameras,
   },
   'v3d-toggles': {
@@ -405,14 +413,24 @@ const TABS = {
     Art: PracticeLimit,
   },
   'scales-screen': {
-    alt: '음계 탭에 번호 1부터 4를 붙인 그림. 1 음계 고르는 칸, 2 템포 슬라이더, 3 전체 듣기 금색 버튼, 4 여덟 개의 단계 칸.',
+    alt: '음계 탭에 번호 1부터 7을 붙인 그림. 1 음계 고르는 칸, 2 템포 슬라이더, 3 느리게와 반복 칩, 4 양손 3D로 보기 칩, 5 지금 켜는 음의 이름과 손가락과 활 방향, 6 처음으로·앞 음·전체 듣기·다음 음 버튼, 7 여덟 개의 단계 칸.',
     caption: '**음계 탭.** 번호는 아래 목록과 같아요.',
     Art: ScalesScreenFig,
   },
   'scales-steps': {
-    alt: '단계 칸 하나를 누르면 소리는 나지 않고 아래 지판에서 그 음의 동그라미만 크게 켜지는 모습. 1 눌린 단계 칸, 2 켜진 동그라미.',
-    caption: '**단계 칸을 누르면** 소리 없이 지판에서 그 음의 자리만 켜져요.',
+    alt: '단계 칸 하나를 누르면 그 음만 한 번 울리고, 아래 지판에서 그 자리의 동그라미가 크게 켜지는 모습. 1 눌린 단계 칸, 2 켜진 동그라미.',
+    caption: '**단계 칸을 누르면** 그 음만 울리고, 지판에서 그 자리가 켜져요.',
     Art: ScalesSteps,
+  },
+  'scales-3d': {
+    alt: '양손 3D를 펼친 연주 칸. 위쪽 칸에는 지판을 누르는 왼손이 크게 보이는데 1, 2, 3번 손가락은 줄을 누르고 4번은 들려 있으며, 누른 자리부터 아래로 줄이 금빛입니다. 아래쪽 칸에는 첼로 몸통과 활을 쥔 오른손이 내림활로 움직입니다. 그 아래에 왼손, 오른손, 양손, 전체 칩과 재생 버튼이 있습니다.',
+    caption: '**양손 3D.** 위는 왼손, 아래는 활과 오른손이에요. 실제 화면에서는 3D 손이 움직여요.',
+    Art: ScalesStageFig,
+  },
+  'scales-bow': {
+    alt: '내림활과 올림활의 방향. 첼로를 마주 보았을 때 오른손은 줄의 왼쪽에 있고, 내림활에서는 손이 줄에서 멀어지며 손잡이 쪽에서 활끝 쪽을 쓰고, 올림활에서는 손이 줄로 다가오며 활끝 쪽에서 손잡이 쪽을 씁니다. 내림활 기호는 ⊓, 올림활 기호는 V입니다.',
+    caption: '**활의 두 방향.** 첼로를 마주 본 모습이라, 오른손이 왼쪽에 있어요.',
+    Art: ScalesBow,
   },
   'scales-fingers': {
     alt: `세 음계의 손가락 번호. 음계마다 두 현에 걸쳐 0, 1, 3, 4번 손가락으로 네 음씩 연주합니다. ${scaleFingersAlt}.`,
@@ -425,8 +443,8 @@ const TABS = {
     Art: ScalesIntervals,
   },
   'scales-tempo': {
-    alt: `템포별 전체 듣기 시간. 템포 ${TEMPO.min}은 약 ${sequenceSpanSec(TEMPO.min).toFixed(1)}초, ${TEMPO.initial}은 약 ${sequenceSpanSec(TEMPO.initial).toFixed(1)}초, ${TEMPO.max}는 약 ${sequenceSpanSec(TEMPO.max).toFixed(1)}초에 걸쳐 여덟 음이 나옵니다. 연주 중에 한 번 더 누르면 두 연주가 겹쳐 들립니다.`,
-    caption: '**템포와 전체 듣기.** 템포 숫자가 클수록 음과 음 사이가 짧아져요.',
+    alt: `템포별로 여덟 음을 막대로 나타낸 그림. 여덟 음을 다 듣는 데 템포 ${TEMPO.min}은 약 ${scaleTotalSec(TEMPO.min)}초, ${TEMPO.initial}은 약 ${scaleTotalSec(TEMPO.initial)}초, ${TEMPO.max}는 약 ${scaleTotalSec(TEMPO.max)}초, ${TEMPO.initial}에서 느리게를 켜면 약 ${scaleTotalSec(TEMPO.initial * SLOW_RATE)}초 걸립니다. 아래에는 세 번째 음 뒤에 멈췄다가 네 번째 음부터 이어지는 모습이 있습니다.`,
+    caption: '**템포와 전체 듣기.** 막대 하나가 음 하나이고, 색은 활의 방향(금색이 내림활)이에요.',
     Art: ScalesTempo,
   },
   'more-overview': {
@@ -488,7 +506,7 @@ const SETTINGS = {
     Art: SoundPath,
   },
   'sound-envelope': {
-    alt: `한 번 누를 때 소리 크기의 변화 그래프. ${TONE.attackSec}초 만에 가장 커지고, ${TONE.decaySec}초쯤에는 절반 안팎으로 줄고, ${TONE.durationSec}초에 끝납니다. 전체 듣기에서는 ${TONE.scaleDurationSec}초입니다.`,
+    alt: `한 번 누를 때 소리 크기의 변화 그래프. ${TONE.attackSec}초 만에 가장 커지고, ${TONE.decaySec}초쯤에는 절반 안팎으로 줄고, ${TONE.durationSec}초에 끝납니다.`,
     caption: '**한 번의 소리.** 확 커졌다가 서서히 사라져요.',
     Art: SoundEnvelope,
   },
@@ -528,7 +546,7 @@ const SETTINGS = {
     Art: A11yNames,
   },
   'a11y-limits': {
-    alt: '접근성의 알려진 한계 네 가지와 지금 쓸 수 있는 방법. 시트를 닫으면 포커스가 맨 위로 가는 것, Esc로 시트가 닫히지 않는 것, 포지션·단계·찾기 버튼이 선택 상태를 알려 주지 않는 것, 모션 줄이기 칸이 효과가 없는 것.',
+    alt: '접근성의 알려진 한계 네 가지와 지금 쓸 수 있는 방법. 시트를 닫으면 포커스가 맨 위로 가는 것, Esc로 시트가 닫히지 않는 것, 포지션·찾기 버튼이 선택 상태를 알려 주지 않는 것, 모션 줄이기 칸은 3D에만 적용되는 것.',
     caption: '**알려진 한계 네 가지**와 지금 쓸 수 있는 방법이에요.',
     Art: A11yLimits,
   },

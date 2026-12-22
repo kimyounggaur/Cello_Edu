@@ -383,7 +383,7 @@ export function SoundEnvelope() {
         {`${TONE.decaySec}초쯤에는 절반 안팎으로 줄어요`}
       </Legend>
       <Legend x={4} y={214} n={3}>
-        {`${TONE.durationSec}초에 끝나요 (전체 듣기는 ${TONE.scaleDurationSec}초)`}
+        {`${TONE.durationSec}초에 끝나요`}
       </Legend>
     </Svg>
   );
@@ -496,7 +496,7 @@ export function SoundMute() {
         같은 스위치예요. 한쪽을 바꾸면 다른 쪽도 바뀌어요.
       </Txt>
       <Txt x={FIG_W / 2} y={192} size={11.5} tone="dim" weight={600}>
-        무음에서는 동그라미·재생·전체 듣기가 모두 조용해요.
+        무음에서는 동그라미·재생·음계 연주가 모두 조용해요.
       </Txt>
     </Svg>
   );
@@ -815,8 +815,8 @@ export function A11yLimits() {
   const items = [
     { t: '시트를 닫으면 포커스가 맨 위로 가요', s: '닫지 않고 두고, 다음 동그라미로 Tab을 이어 가는 편이 빨라요.' },
     { t: 'Esc로는 시트가 닫히지 않아요', s: '닫기 손잡이에서 Enter 또는 Space를 눌러요.' },
-    { t: '포지션·단계·찾기 버튼은 선택 상태를 알려 주지 않아요', s: '바뀐 표나 안내 줄을 읽어서 확인해요.' },
-    { t: '“모션 줄이기” 칸은 효과가 없어요', s: '기기의 동작 줄이기 설정을 켜면 전환 효과가 사라져요.' },
+    { t: '포지션·찾기 버튼은 선택 상태를 알려 주지 않아요', s: '바뀐 표나 안내 줄을 읽어서 확인해요.' },
+    { t: '“모션 줄이기” 칸은 양손 3D에만 적용돼요', s: '전환 효과까지 줄이려면 기기의 동작 줄이기 설정을 켜요.' },
   ];
   const hs = items.map((item) => 14 + wrapText(item.t, 21).length * 17 + wrapText(item.s, 26).length * 15 + 8);
   const tops = hs.map((_, i) => 3 + hs.slice(0, i).reduce((sum, h) => sum + h + 8, 0));

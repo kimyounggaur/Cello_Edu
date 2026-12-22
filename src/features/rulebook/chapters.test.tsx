@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
-import handSceneSource from '../note-sheet/handScene.ts?raw';
+import viewsSource from '../hands3d/views.ts?raw';
 import { BODIES } from './bodies';
 import { CHAPTERS, CHAPTER_IDS, type ChapterId, chapterIndex } from './chapters';
 import { Viewer3DControls } from './figures/Viewer3DControls';
@@ -68,7 +68,7 @@ describe('삽화', () => {
       terms += termsIn(html);
     }
     expect(figures + terms).toBeGreaterThanOrEqual(40);
-    expect(terms).toBe(16);
+    expect(terms).toBe(17);
   });
 
   test('모든 삽화에 화면 낭독용 설명(aria-label)이 충분히 길게 달려 있다', () => {
@@ -93,7 +93,7 @@ describe('삽화', () => {
   test('용어 사전의 용어마다 그림과 이름과 설명이 한 줄씩 있다', () => {
     const html = markupOf('glossary');
     const items = html.match(/<li class="rb-term">.*?<\/li>/g) ?? [];
-    expect(items).toHaveLength(16);
+    expect(items).toHaveLength(17);
     for (const item of items) {
       expect(item).toMatch(/<svg\b/);
       expect(item).toMatch(/<h5>[^<]+<\/h5>/);
@@ -120,9 +120,9 @@ describe('글', () => {
   });
 
   test('3D 화면 설명의 카메라 이름이 앱의 3D 화면과 같다', () => {
-    const block = handSceneSource.slice(handSceneSource.indexOf('export const HAND_CAMERAS'));
-    const labels = [...block.slice(0, 500).matchAll(/label: '([^']+)'/g)].map((match) => match[1]);
-    expect(labels).toEqual(['왼손', '오른손', '전체']);
+    const block = viewsSource.slice(viewsSource.indexOf('export const HAND_CAMERAS'));
+    const labels = [...block.slice(0, 300).matchAll(/label: '([^']+)'/g)].map((match) => match[1]);
+    expect(labels).toEqual(['왼손', '오른손', '양손', '전체']);
     const html = renderToStaticMarkup(<Viewer3DControls />);
     for (const label of labels) expect(html).toContain(`>${label}<`);
   });
@@ -139,7 +139,7 @@ describe('번들', () => {
     for (const name of names) {
       // 주석에 이름이 나올 수는 있으니, 실제로 가져오는 곳(from '…')만 본다.
       const imported = [...sources[name].matchAll(/from\s+['"]([^'"]+)['"]/g)].map((match) => match[1]);
-      for (const specifier of imported) expect(specifier, name).not.toMatch(/^three|handScene|HandViewer3D/);
+      for (const specifier of imported) expect(specifier, name).not.toMatch(/^three|hands3d|HandViewer3D/);
     }
   });
 });
