@@ -1,21 +1,20 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { noteInfoAt } from '../../lib/celloData';
+import type { PlannedNote } from '../performance/score';
 import { NoteSheet } from './NoteSheet';
 
 // 3D 장면(three.js·WebGL)은 가짜로 바꾸고, 화면이 장면을 언제 만들고 무엇을 시키는지만 본다.
 const scene = vi.hoisted(() => ({
   create: vi.fn(),
-  setPose: vi.fn(),
+  setPlan: vi.fn(),
+  perform: vi.fn(),
   setCamera: vi.fn(),
   setSoundingHighlight: vi.fn(),
   setRightHandVisible: vi.fn(),
   dispose: vi.fn(),
 }));
-vi.mock('./handScene', () => ({
-  HAND_CAMERAS: { left: { label: '왼손' }, right: { label: '오른손' }, overview: { label: '전체' } },
-  createHandScene: scene.create,
-}));
+vi.mock('../hands3d/handScene', () => ({ createHandScene: scene.create }));
 vi.mock('../../data/hands/assetVersion.generated', () => ({ HANDS_IMAGE_VERSION: 'tv', HANDS_MODEL_VERSION: 'tv' }));
 
 /** C4: 추천 운지는 A현 하프 포지션 3번이고, 같은 소리의 다른 운지가 세 가지 있다. */
@@ -26,6 +25,7 @@ const open3d = () => {
 };
 const chip = (name: string | RegExp) => screen.getByRole('button', { name });
 const ready = () => waitFor(() => expect(chip('전체')).toBeEnabled());
+const shownIds = () => scene.setPlan.mock.calls.map(([plan]) => (plan as PlannedNote[]).map((note) => note.assetId));
 
 beforeEach(() => {
   scene.create.mockResolvedValue(scene);
@@ -42,16 +42,19 @@ describe('3D로 보다가 다른 운지를 고르면', () => {
     expect(scene.create).toHaveBeenCalledTimes(1);
     expect(scene.create.mock.calls[0][0]).toMatchObject({
       modelUrl: '/models/hands/cello-hands.glb?v=tv',
-      assetId: 'A-half-3',
+      plan: [{ assetId: 'A-half-3' }],
+      framing: 'still',
     });
 
     fireEvent.click(chip('전체'));
     fireEvent.click(screen.getByRole('checkbox', { name: '오른손·활' }));
+    expect(scene.setCamera).toHaveBeenLastCalledWith('overview');
+    expect(scene.setRightHandVisible).toHaveBeenLastCalledWith(false);
     vi.clearAllMocks();
     fireEvent.click(chip('D현 4포지션 4번'));
 
-    expect(scene.setPose.mock.calls).toEqual([['D-p4-4']]);
-    for (const untouched of ['create', 'dispose', 'setCamera', 'setRightHandVisible'] as const) {
+    expect(shownIds()).toEqual([['D-p4-4']]);
+    for (const untouched of ['create', 'dispose', 'setCamera', 'setRightHandVisible', 'perform'] as const) {
       expect(scene[untouched], untouched).not.toHaveBeenCalled();
     }
     expect(chip('전체')).toHaveAttribute('aria-pressed', 'true');
@@ -65,12 +68,58 @@ describe('3D로 보다가 다른 운지를 고르면', () => {
     open3d();
     await waitFor(() => expect(scene.create).toHaveBeenCalledTimes(1));
     fireEvent.click(chip('A현 1포지션 2번'));
-    expect(scene.setPose).not.toHaveBeenCalled();
+    expect(scene.setPlan).not.toHaveBeenCalled();
 
     finish(scene);
     await ready();
     expect(scene.create).toHaveBeenCalledTimes(1);
-    expect(scene.setPose).toHaveBeenLastCalledWith('A-p1-2');
+    expect(shownIds()).toEqual([['A-p1-2']]);
+  });
+});
+
+test('같은 보는 위치를 다시 누르면 처음 각도로 돌아간다', async () => {
+  open3d();
+  await ready();
+  fireEvent.click(chip('왼손'));
+  expect(scene.setCamera.mock.calls).toEqual([['left']]);
+});
+
+describe('이 음 연주 보기', () => {
+  test('누르면 양손이 보이는 위치로 바뀌고 두 손이 움직인다. 다시 누르면 멈춘다', async () => {
+    open3d();
+    await ready();
+    expect(scene.perform).not.toHaveBeenCalled(); // 누르기 전에는 정지 자세 그대로
+
+    fireEvent.click(chip('이 음 연주 보기'));
+    expect(scene.setCamera).toHaveBeenLastCalledWith('both');
+    expect(chip('양손')).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(scene.perform.mock.calls.length).toBeGreaterThan(3));
+    expect(scene.perform.mock.lastCall?.[0]).toMatchObject({ state: { bow: { to: 'A' } }, smooth: true });
+
+    fireEvent.click(chip('멈추기'));
+    expect(chip('이어 보기')).toBeInTheDocument();
+  });
+
+  test('전체로 보던 중이면 보는 위치를 바꾸지 않는다', async () => {
+    open3d();
+    await ready();
+    fireEvent.click(chip('전체'));
+    scene.setCamera.mockClear();
+    fireEvent.click(chip('이 음 연주 보기'));
+    expect(scene.setCamera).not.toHaveBeenCalled();
+  });
+
+  test('연주하다가 다른 운지를 고르면 멈추고 그 운지의 정지 자세가 된다', async () => {
+    open3d();
+    await ready();
+    fireEvent.click(chip('이 음 연주 보기'));
+    await waitFor(() => expect(scene.perform).toHaveBeenCalled());
+    fireEvent.click(chip('A현 1포지션 2번'));
+    scene.perform.mockClear();
+    expect(chip('이 음 연주 보기')).toBeInTheDocument();
+    expect(shownIds()).toEqual([['A-p1-2']]);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(scene.perform).not.toHaveBeenCalled();
   });
 });
 

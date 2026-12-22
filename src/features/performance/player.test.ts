@@ -1,0 +1,316 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { SCALES } from '../../lib/celloData';
+import { Player, REST_BEATS, SLOW_RATE, type SoundClock } from './player';
+import { planNote, planScale } from './score';
+
+const plan = planScale(SCALES[0]);
+const hz = plan.map((note) => note.info.frequencyHz);
+
+interface Played {
+  hz: number;
+  start: number;
+  end: number;
+  canceledAt: number;
+}
+
+/** 시각을 스스로 세는 가짜 소리. 예약된 음을 모두 적어 둔다. */
+function fakeSound(options: { works?: boolean; latency?: number } = {}) {
+  const played: Played[] = [];
+  const sound: SoundClock = {
+    start: vi.fn(async () => options.works ?? true),
+    now: () => performance.now() / 1000,
+    latency: () => options.latency ?? 0,
+    tone: (frequency, start, end) => {
+      const tone: Played = { hz: frequency, start, end, canceledAt: Infinity };
+      played.push(tone);
+      return {
+        start,
+        endAt: (time) => (tone.end = time),
+        cancel: () => (tone.canceledAt = sound.now()),
+      };
+    },
+  };
+  /** 실제로 소리가 난 음들(시작하기 전에 취소된 것은 뺀다) */
+  const heard = () => played.filter(({ canceledAt, start }) => start < canceledAt);
+  return { sound, played, heard };
+}
+
+/** 시간을 흘린다. 화면은 한 장면(16ms)씩 그려진다. */
+const run = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1000);
+
+beforeEach(() => {
+  vi.useFakeTimers({
+    toFake: [
+      'performance',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'setTimeout',
+      'setInterval',
+      'clearInterval',
+    ],
+  });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('전체 듣기', () => {
+  test('화면에 적힌 템포 그대로 여덟 음을 같은 간격으로 예약하고, 끝나면 멈춘다', async () => {
+    const { sound, played } = fakeSound();
+    const player = new Player(plan, sound);
+    player.setTempo(90, false);
+    player.toggle();
+    await run(7);
+    expect(played.map((tone) => tone.hz)).toEqual(hz);
+    played.forEach((tone, i) => {
+      expect(tone.start - played[0].start).toBeCloseTo((i * 60) / 90, 6);
+      expect(tone.end - tone.start).toBeCloseTo(60 / 90, 6);
+    });
+    expect(player.getView()).toMatchObject({ status: 'ended', index: 7, phase: 'done' });
+  });
+
+  test('화면의 음과 손은 들리는 소리를 따라간다(출력 지연까지)', async () => {
+    const { sound, played } = fakeSound({ latency: 0.2 });
+    const player = new Player(plan, sound);
+    player.setTempo(60, false);
+    player.toggle();
+    await run(0.1);
+    for (let i = 1; i < plan.length; i += 1) {
+      const change = played[i]?.start ?? played[0].start + i; // i번째 음이 예약된 시각
+      await run(change + 0.2 - 0.03 - performance.now() / 1000);
+      expect(player.getView().index, `${i + 1}번째 음 직전`).toBe(i - 1);
+      await run(0.05);
+      expect(player.getView().index, `${i + 1}번째 음 직후`).toBe(i);
+      expect(player.hands().state.sounding).toBe(plan[i].info.string.id);
+    }
+  });
+
+  test('두 번 눌러도 소리가 겹치지 않는다: 누르면 멈추고, 다시 누르면 멈춘 자리에서 이어진다', async () => {
+    const { sound, heard } = fakeSound();
+    const player = new Player(plan, sound);
+    player.setTempo(60, false);
+    player.toggle();
+    await run(2.5);
+    player.toggle();
+    expect(player.getView()).toMatchObject({ status: 'paused', index: 2 });
+    await run(5);
+    expect(heard()).toHaveLength(3);
+    expect(player.getView()).toMatchObject({ status: 'paused', index: 2 });
+
+    player.toggle();
+    await run(7);
+    expect(player.getView().status).toBe('ended');
+    // 멈췄던 음의 남은 부분부터 이어진다
+    expect(heard().map((tone) => tone.hz)).toEqual([...hz.slice(0, 3), ...hz.slice(2)]);
+  });
+
+  test('3D를 켜 두면 손이 준비한 뒤에 소리가 난다', async () => {
+    const { sound, played } = fakeSound();
+    const player = new Player(plan, sound);
+    player.setHands({ lead: 0.45, reduce: false });
+    const pressed = performance.now() / 1000;
+    player.toggle();
+    await run(0.2);
+    expect(player.getView()).toMatchObject({ status: 'playing', index: 0, phase: 'ready' });
+    await run(0.5);
+    expect(played[0].start - pressed).toBeGreaterThan(0.45);
+    expect(played[0].start - pressed).toBeLessThan(0.55);
+    expect(player.getView().phase).toBe('sounding');
+  });
+
+  test('느리게는 소리와 손을 함께 절반 빠르기로 만든다', async () => {
+    const { sound, played } = fakeSound();
+    const player = new Player(plan, sound);
+    player.setTempo(120, true);
+    player.toggle();
+    await run(3.3);
+    expect(played[1].start - played[0].start).toBeCloseTo(0.5 / SLOW_RATE, 6);
+    expect(player.getView().index).toBe(3);
+  });
+
+  test('연주 중에 템포를 바꾸면 울리던 음은 이어지고 다음 음부터 새 간격이 된다', async () => {
+    const { sound, played, heard } = fakeSound();
+    const player = new Player(plan, sound);
+    player.setTempo(60, false);
+    player.toggle();
+    await run(1.55); // 둘째 음의 가운데
+    const second = played[1];
+    player.setTempo(120, false);
+    await run(4);
+    const starts = heard().map((tone) => tone.start);
+    expect(second.canceledAt).toBe(Infinity);
+    expect(second.end).toBeCloseTo(starts[2], 3);
+    expect(starts[2] - starts[1]).toBeCloseTo(0.75, 1);
+    expect(starts[3] - starts[2]).toBeCloseTo(0.5, 6);
+    expect(heard().map((tone) => tone.hz)).toEqual(hz);
+  });
+
+  test('반복은 한 박 쉬고 처음으로 돌아가고, 끄면 그 바퀴까지만 연주한다', async () => {
+    const { sound, played, heard } = fakeSound();
+    const player = new Player(plan, sound);
+    player.setTempo(120, false);
+    player.setLoop(true);
+    player.toggle();
+    await run(4.3);
+    expect(player.getView()).toMatchObject({ status: 'playing', index: 7, phase: 'rest' });
+    await run(0.6);
+    expect(player.getView()).toMatchObject({ status: 'playing', index: 0, phase: 'sounding' });
+    expect(played[8].start - played[7].start).toBeCloseTo((1 + REST_BEATS) * 0.5, 6);
+
+    player.setLoop(false);
+    await run(6);
+    expect(player.getView().status).toBe('ended');
+    expect(heard()).toHaveLength(16);
+  });
+});
+
+describe('한 음씩', () => {
+  test('다음 음은 그 음 하나만 켜고 멈춘다', async () => {
+    const { sound, played } = fakeSound();
+    const player = new Player(plan, sound);
+    player.setTempo(60, false);
+    player.next();
+    await run(3);
+    expect(player.getView()).toMatchObject({ status: 'paused', index: 0, phase: 'done' });
+    player.next();
+    await run(3);
+    expect(player.getView()).toMatchObject({ status: 'paused', index: 1, phase: 'done' });
+    player.previous();
+    await run(3);
+    expect(player.getView()).toMatchObject({ status: 'paused', index: 0 });
+    expect(played.map((tone) => tone.hz)).toEqual([hz[0], hz[1], hz[0]]);
+  });
+
+  test('이어 듣기를 누르면 보던 음의 다음 음부터 끝까지 간다', async () => {
+    const { sound, played } = fakeSound();
+    const player = new Player(plan, sound);
+    player.setTempo(120, false);
+    player.step(4);
+    await run(2);
+    player.toggle();
+    await run(4);
+    expect(player.getView().status).toBe('ended');
+    expect(played.map((tone) => tone.hz)).toEqual(hz.slice(4));
+  });
+
+  test('처음과 끝을 넘어가지 않는다', async () => {
+    const { sound } = fakeSound();
+    const player = new Player(plan, sound);
+    player.previous();
+    await run(2);
+    expect(player.getView().index).toBe(0);
+    player.step(7);
+    await run(2);
+    player.next();
+    await run(2);
+    expect(player.getView().index).toBe(7);
+  });
+
+  test('앞의 음에서 손이 이어진다: 시작할 때 앞 음의 손 틀에 있다', async () => {
+    const { sound } = fakeSound();
+    const player = new Player(plan, sound);
+    player.setHands({ lead: 0.45, reduce: false });
+    player.step(3); // C현 4번
+    await run(2);
+    player.step(4); // G현 개방현
+    const { state } = player.hands();
+    expect(state.bow.from).toBe('C');
+    expect(state.lifts).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe('멈추기와 바꾸기', () => {
+  test('처음으로는 소리를 끊고 첫 음을 준비한 자세로 돌아간다', async () => {
+    const { sound, heard } = fakeSound();
+    const player = new Player(plan, sound);
+    player.setTempo(60, false);
+    player.toggle();
+    await run(3.2);
+    player.reset();
+    await run(3);
+    expect(player.getView()).toEqual({ status: 'idle', index: 0, phase: 'ready', silent: false });
+    expect(heard()).toHaveLength(4);
+    expect(player.hands().state.sounding).toBeNull();
+  });
+
+  test('음계를 바꾸면 멈추고 처음으로 돌아간다', async () => {
+    const { sound } = fakeSound();
+    const player = new Player(plan, sound);
+    player.toggle();
+    await run(1);
+    player.setPlan(planScale(SCALES[2]));
+    expect(player.getView().status).toBe('idle');
+    expect(player.hands().state.bow.to).toBe('D');
+  });
+
+  test('자세가 건너뛸 때만 epoch가 커진다', async () => {
+    const { sound } = fakeSound();
+    const player = new Player(plan, sound);
+    const start = player.hands().epoch;
+    player.toggle();
+    const playing = player.hands().epoch;
+    expect(playing).toBeGreaterThan(start);
+    await run(2);
+    player.toggle();
+    player.toggle(); // 멈췄다가 이어 가는 것은 건너뛰는 것이 아니다
+    await run(0.2);
+    expect(player.hands().epoch).toBe(playing);
+    player.step(0);
+    expect(player.hands().epoch).toBeGreaterThan(playing);
+  });
+
+  test('치운 뒤에는 소리도 화면도 움직이지 않는다', async () => {
+    const { sound, heard } = fakeSound();
+    const player = new Player(plan, sound);
+    const drawn = vi.fn();
+    player.onFrame(drawn);
+    player.setTempo(60, false);
+    player.toggle();
+    await run(1.5);
+    player.dispose();
+    drawn.mockClear();
+    await run(5);
+    expect(drawn).not.toHaveBeenCalled();
+    expect(heard()).toHaveLength(2);
+  });
+});
+
+describe('소리를 낼 수 없는 기기', () => {
+  test('화면 시계로 끝까지 연주하고, 소리가 없다는 것을 알린다', async () => {
+    const { sound, played } = fakeSound({ works: false });
+    const player = new Player(plan, sound);
+    player.setTempo(120, false);
+    player.toggle();
+    await run(1.3);
+    expect(player.getView()).toMatchObject({ status: 'playing', index: 2, silent: true });
+    await run(4);
+    expect(player.getView().status).toBe('ended');
+    expect(played).toHaveLength(0);
+  });
+
+  test('늦게 깨어난 소리가 그 사이의 멈춤을 덮어쓰지 않는다', async () => {
+    const { sound, played } = fakeSound();
+    let wake: (works: boolean) => void = () => undefined;
+    vi.mocked(sound.start).mockReturnValueOnce(new Promise((resolve) => (wake = resolve)));
+    const player = new Player(plan, sound);
+    player.toggle();
+    player.pause();
+    wake(true);
+    await run(2);
+    expect(player.getView().status).toBe('paused');
+    expect(played).toHaveLength(0);
+  });
+});
+
+test('음 하나짜리도 같은 재생기로 켠다', async () => {
+  const { sound, played } = fakeSound();
+  const player = new Player(planNote(plan[2].info), sound);
+  player.setTempo(40, false);
+  player.toggle();
+  await run(2);
+  expect(played).toHaveLength(1);
+  expect(player.getView()).toMatchObject({ status: 'ended', index: 0 });
+  player.toggle();
+  await run(2);
+  expect(played).toHaveLength(2);
+});

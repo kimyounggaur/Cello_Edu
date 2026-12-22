@@ -335,6 +335,63 @@ button {
   padding: 16px;
 }
 
+/* 칩: 여러 개를 나란히 두고 고르거나 켜고 끄는 작은 버튼 */
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip,
+.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--brass) 55%, transparent);
+  border-radius: 999px;
+  color: var(--ivory);
+  background: color-mix(in srgb, var(--panel2) 88%, transparent);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.chip:disabled,
+.toggle-chip:has(input:disabled) {
+  opacity: 0.5;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--brass-l);
+  background: color-mix(in srgb, var(--brass) 30%, var(--panel2));
+}
+
+.chip-accent {
+  margin-left: auto;
+  color: var(--brass-l);
+}
+
+.chip-tag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: #21170e;
+  background: var(--brass-l);
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.toggle-chip input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--brass);
+}
+
+:root[data-theme='light'] .chip-accent {
+  color: var(--brass-d);
+}
+
 .fingerboard-wrap {
   overflow-x: auto;
   border: 1px solid rgba(230, 203, 126, 0.2);

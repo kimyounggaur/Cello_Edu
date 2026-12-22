@@ -1,4 +1,4 @@
-import { Component, type ReactNode, Suspense, lazy, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Box, ChevronDown, ChevronUp, Image as ImageIcon } from 'lucide-react';
 import type { NoteInfo } from '../../lib/celloData';
 import {
@@ -10,39 +10,10 @@ import {
   handOptions,
   handPlaceLabel,
 } from '../../lib/hands';
+import { lazy3D } from '../hands3d/lazy3D';
 import './hand-panel.css';
 
-// three.js가 들어 있는 3D 보기는 "3D로 보기"를 눌렀을 때에만 따로 내려받는다.
-const loadViewer = () => import('./HandViewer3D');
-// React.lazy는 한 번 실패하면 그 결과를 계속 들고 있어서, 연결이 돌아와도 다시 받으려 하지 않는다.
-// 그래서 실패하면 새로 만들어(refreshViewer) 다음에 "3D로 보기"를 누를 때 다시 받게 한다.
-let HandViewer3D = lazy(loadViewer);
-const refreshViewer = () => {
-  HandViewer3D = lazy(loadViewer);
-};
-/** 3D 버튼에 손을 대는 순간 미리 받아 둔다. 실패해도 조용히 넘기고(누를 때 다시 시도) 화면에 영향을 주지 않는다. */
-const preloadViewer = () => {
-  loadViewer().catch(() => undefined);
-};
-
-/** 3D 보기 조각을 못 받았을 때(오프라인 등) 화면 전체가 무너지지 않게 막는다. */
-class ViewerBoundary extends Component<
-  { onError: (message: string) => void; children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  componentDidCatch(error: unknown) {
-    console.warn('[hands] 3D 보기 조각을 불러오지 못했어요', error);
-    refreshViewer();
-    this.props.onError('3D 보기를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 보세요.');
-  }
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
+const HandViewer3D = lazy3D((screens) => screens.HandViewer3D);
 
 const VIEW_LABELS: Record<HandImageView, string> = { left: '왼손', both: '양손' };
 
@@ -102,8 +73,8 @@ export function HandPanel({
           <button
             type="button"
             className="chip chip-accent"
-            onPointerEnter={preloadViewer}
-            onFocus={preloadViewer}
+            onPointerEnter={HandViewer3D.preload}
+            onFocus={HandViewer3D.preload}
             onClick={toggle3d}
           >
             {show3dNow ? <ImageIcon size={16} aria-hidden /> : <Box size={16} aria-hidden />}
@@ -114,31 +85,13 @@ export function HandPanel({
 
       <div className={`hand-stage ${show3dNow ? 'hand-stage-3d' : `hand-stage-${shownView}`}`}>
         {show3dNow ? (
-          <ViewerBoundary
-            onError={(message) => {
+          <HandViewer3D
+            info={selected.info}
+            onUnavailable={(message) => {
               setShow3d(false);
               setNotice(message);
             }}
-          >
-            <Suspense
-              fallback={
-                <div className="hand-3d-stage">
-                  <p className="hand-3d-status" role="status">
-                    3D 보기를 준비하는 중…
-                  </p>
-                </div>
-              }
-            >
-              <HandViewer3D
-                assetId={selected.id}
-                label={place}
-                onUnavailable={(message) => {
-                  setShow3d(false);
-                  setNotice(message);
-                }}
-              />
-            </Suspense>
-          </ViewerBoundary>
+          />
         ) : failedUrl === imageUrl ? (
           <p className="hand-image-error" role="status">
             손 모양 그림을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.

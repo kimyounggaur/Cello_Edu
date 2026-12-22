@@ -1,23 +1,37 @@
 import { useMemo } from 'react';
-import { type FingerboardMarker, STRINGS, displayName } from '../../lib/celloData';
+import { type FingerboardMarker, type NoteInfo, STRINGS, displayName } from '../../lib/celloData';
 import { createFingerboardGeometry, placeMarkers } from './geometry';
 import type { MarkerOptions } from './types';
 
 export function Fingerboard({
   markerOptions,
   selectedMidi,
+  selectedPlace,
   highlightedPc,
+  fingerings,
   onMarker,
   compact = false,
 }: {
   markerOptions: MarkerOptions;
+  /** 이 높이의 소리가 나는 자리를 모두 강조한다. */
   selectedMidi?: number | null;
+  /** 이 자리(마커 id) 하나만 강조한다. */
+  selectedPlace?: string | null;
   highlightedPc?: number | null;
+  /** 자리(마커 id)마다 쓸 운지. 없는 자리에는 초급 추천 운지를 적는다. */
+  fingerings?: ReadonlyMap<string, NoteInfo>;
   onMarker: (marker: FingerboardMarker) => void;
   compact?: boolean;
 }) {
   const geometry = useMemo(() => createFingerboardGeometry(compact), [compact]);
-  const markers = useMemo(() => placeMarkers(geometry, markerOptions), [geometry, markerOptions]);
+  const markers = useMemo(
+    () =>
+      placeMarkers(geometry, markerOptions).map((marker) => ({
+        ...marker,
+        info: fingerings?.get(marker.id) ?? marker.info,
+      })),
+    [geometry, markerOptions, fingerings],
+  );
   const {
     width,
     height,
@@ -193,7 +207,7 @@ export function Fingerboard({
         })}
 
         {markers.map((marker) => {
-          const isSelected = selectedMidi === marker.info.midi;
+          const isSelected = selectedMidi === marker.info.midi || selectedPlace === marker.id;
           const isHighlighted =
             highlightedPc !== null && highlightedPc !== undefined && marker.info.pc === highlightedPc;
           const radius = isSelected ? 17 : isHighlighted ? 15 : marker.isNatural ? 12 : 10.5;

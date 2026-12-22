@@ -165,6 +165,7 @@ export default function App() {
             selectedMidi={highlightMidi}
             setSelectedMidi={setHighlightMidi}
             onMarker={handleMarker}
+            covered={rulebook.open || manual.open}
           />
         )}
         {activeTab === 'more' && <MorePage markerOptions={markerOptions} />}

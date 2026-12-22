@@ -8,12 +8,12 @@ import { NoteSheet } from './NoteSheet';
 // (실제 크롬에서 연결을 끊었다가 복구하며 확인한 문제).
 const viewer = vi.hoisted(() => ({ loads: 0 }));
 
-vi.mock('./HandViewer3D', async () => {
+vi.mock('../hands3d/screens3D', async () => {
   viewer.loads += 1;
   // 첫 번째 import()는 실패하고 두 번째부터 성공한다. 던진 factory는 vitest가 캐시하지 않아 다음 import에서 다시 실행된다.
-  if (viewer.loads === 1) throw new Error('Failed to fetch dynamically imported module: /assets/HandViewer3D-test.js');
+  if (viewer.loads === 1) throw new Error('Failed to fetch dynamically imported module: /assets/screens3D-test.js');
   const { createElement } = await import('react');
-  return { default: () => createElement('div', { 'data-testid': 'viewer-stub' }, '3D 장면') };
+  return { HandViewer3D: () => createElement('div', { 'data-testid': 'viewer-stub' }, '3D 장면') };
 });
 vi.mock('../../data/hands/assetVersion.generated', () => ({ HANDS_IMAGE_VERSION: 'tv', HANDS_MODEL_VERSION: 'tv' }));
 

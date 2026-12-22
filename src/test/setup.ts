@@ -15,6 +15,9 @@ class FakeParam {
   linearRampToValueAtTime() {
     return this;
   }
+  setTargetAtTime() {
+    return this;
+  }
   cancelScheduledValues() {
     return this;
   }
@@ -41,12 +44,18 @@ class FakeGain extends FakeNode {
 class FakeFilter extends FakeNode {
   type = 'lowpass';
   frequency = new FakeParam();
+  Q = new FakeParam();
+  gain = new FakeParam();
 }
 
 class FakeAudioContext {
   state = 'running';
-  currentTime = 0;
+  outputLatency = 0;
   destination = new FakeNode();
+  /** 소리 시계도 화면 시계를 따라 흐른다. 가짜 타이머로 시간을 돌리면 연주도 함께 나아간다. */
+  get currentTime() {
+    return performance.now() / 1000;
+  }
   createOscillator() {
     return new FakeOscillator();
   }

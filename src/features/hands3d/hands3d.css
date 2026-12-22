@@ -1,0 +1,95 @@
+/*
+ * 두 손의 3D 보기: 음 상세 시트와 음계 탭이 함께 쓴다.
+ * 3D 조각(three.js)을 받는 동안의 안내도 이 모양을 쓰므로, 조각이 아니라 처음 화면과 함께 불러온다(lazy3D.tsx).
+ */
+
+/* 그림과 3D가 같은 바탕 위에 놓인다. */
+.hand-stage,
+.hand-3d-stage {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(230, 203, 126, 0.2);
+  border-radius: 12px;
+  background:
+    radial-gradient(80% 70% at 50% 40%, rgba(201, 162, 75, 0.14), transparent 75%),
+    color-mix(in srgb, var(--panel2) 80%, black);
+}
+
+.hand-3d {
+  display: grid;
+  gap: 10px;
+}
+
+.hand-3d-stage {
+  aspect-ratio: 1 / 1;
+}
+
+.hand-3d-canvas {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+.hand-3d-canvas:active {
+  cursor: grabbing;
+}
+
+.hand-3d-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 20px 12px;
+  color: var(--dim);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.hand-3d-hint {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  color: #f4ecd8;
+  background: rgba(0, 0, 0, 0.6);
+  font-size: 0.78rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.hand-3d-tools {
+  display: grid;
+  gap: 8px;
+}
+
+.hand-3d-tools .hand-3d-play {
+  justify-self: start;
+  color: var(--brass-l);
+}
+
+:root[data-theme='light'] .hand-3d-tools .hand-3d-play {
+  color: var(--brass-d);
+}
+
+/*
+ * 음계의 무대. 지금 음 · 무대 · 재생 버튼이 폰 한 화면에 함께 들어오도록, 화면에서 위 막대·아래 두 막대·글자·버튼을 뺀 높이를 쓴다.
+ * 양손 보기는 이 안을 위아래로 나눈다(왼손 / 활과 오른손).
+ */
+.scale-stage {
+  aspect-ratio: auto;
+  height: clamp(260px, calc(100vh - 400px), 620px);
+  height: clamp(260px, calc(100dvh - 400px), 620px);
+}
+
+/* 폰을 가로로 눕히면 위아래 막대 사이가 200px 남짓이다. 무대가 잘리지 않고 한눈에 들어오게 낮춘다. */
+@media (max-height: 480px) {
+  .scale-stage {
+    height: max(180px, calc(100vh - 206px));
+    height: max(180px, calc(100dvh - 206px));
+  }
+}
