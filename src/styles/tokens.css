@@ -255,17 +255,6 @@ button {
   }
 }
 
-/*
- * 라이트 테마에서는 --ivory가 짙은 글자색으로 바뀌는데, 헤더 버튼 바탕은 어두운 색 그대로여서 글자가 묻혔다.
- * 헤더의 조작 버튼만 밝은 바탕으로 바꾼다.
- */
-:root[data-theme='light'] .app-header .icon-button,
-:root[data-theme='light'] .app-header .pill-button,
-:root[data-theme='light'] .app-header .select-wrap {
-  border-color: color-mix(in srgb, var(--brass) 55%, transparent);
-  background: var(--panel);
-}
-
 .pill-button,
 .primary-button,
 .secondary-button {
@@ -747,6 +736,56 @@ g[role='button']:hover .note-dot {
   width: 22px;
   height: 22px;
   accent-color: var(--brass);
+}
+
+/*
+ * 라이트 테마에서는 --ivory가 짙은 글자색으로 바뀌므로, 어두운 바탕을 숫자로 적어 둔 카드와 버튼을 밝은 바탕으로 바꾼다.
+ * (그대로 두면 어두운 바탕에 어두운 글자가 놓여 읽히지 않는다. 지판은 실제 악기 색이라 어두운 채로 둔다.)
+ */
+:root[data-theme='light']
+  :is(
+    .hero-strip,
+    .section-head,
+    .quiz-card,
+    .control-card,
+    .reference-card,
+    .callout,
+    .player-card,
+    .note-choice,
+    .scale-step,
+    .select-wrap,
+    .icon-button,
+    .pill-button,
+    .secondary-button,
+    .mini-button
+  ),
+:root[data-theme='light'] .segmented button {
+  border-color: color-mix(in srgb, var(--brass) 45%, transparent);
+  background: var(--panel);
+}
+
+:root[data-theme='light']
+  :is(.hero-strip, .section-head, .quiz-card, .control-card, .reference-card, .callout, .player-card) {
+  box-shadow: 0 12px 26px rgba(90, 66, 22, 0.12);
+}
+
+:root[data-theme='light'] :is(.note-choice, .scale-step).active,
+:root[data-theme='light'] .segmented .active {
+  border-color: var(--brass-d);
+  background: color-mix(in srgb, var(--brass) 26%, var(--panel));
+}
+
+:root[data-theme='light'] :is(.mini-controls, .bottom-tabs) {
+  border-color: color-mix(in srgb, var(--brass) 45%, transparent);
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+}
+
+:root[data-theme='light'] :is(.eyebrow, .big-note, .scale-step span, .metrics span, .frame-row strong, .finger-row b) {
+  color: var(--brass-d);
+}
+
+:root[data-theme='light'] body {
+  background: radial-gradient(120% 80% at 50% -10%, var(--parch) 0%, var(--bg) 45%, var(--bg2) 100%);
 }
 
 @media (min-width: 760px) {
