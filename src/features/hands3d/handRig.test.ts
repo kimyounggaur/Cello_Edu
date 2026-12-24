@@ -11,7 +11,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, test } from 'vitest';
 import manifest from '../../data/hands/manifest.json';
 import { type FingeringFinger, type PositionId, SCALES, noteInfoAt, placementToNoteInfo } from '../../lib/celloData';
-import { distanceToBow, fleshOn, openHandModel, placesIn, placesOf } from '../../test/handModel';
+import { distanceToBow, fleshOn, openBody, openHandModel, placesIn, placesOf } from '../../test/handModel';
 import { type PlannedNote, planNote, planScale } from '../performance/score';
 import { type Cue, handsAt } from '../performance/timeline';
 import { hairHalf } from './bowModel';
@@ -267,6 +267,38 @@ describe('활과 오른손', () => {
     ]);
     rig.setRightHandVisible(true);
     expect([rig.bow.visible, rig.sleeves.right.mesh.visible]).toEqual([true, true]);
+  });
+});
+
+describe('두 팔과 첼로 몸통', () => {
+  let inside: (point: Point) => number;
+  beforeAll(() => {
+    inside = openBody(model);
+  });
+  /** 손과 소매에서 몸통 속으로 가장 깊이 들어간 깊이(mm). 모두 밖에 있으면 음수다. */
+  const deepest = (side: 'left' | 'right') =>
+    [rig[side].bones.mesh, rig.sleeves[side].mesh].reduce((most, mesh: Mesh) => {
+      const skin = Array.from({ length: mesh.geometry.attributes.position.count }, (_, i) => i);
+      return placesOf(mesh, skin).reduce((depth, point) => Math.max(depth, inside(point)), most);
+    }, -Infinity);
+
+  test('손이 몸통 어깨까지 내려가는 IV포지션에서도 왼손과 왼팔이 몸통을 뚫지 않는다', () => {
+    expect(inside([50, 157, -600]), '몸통 한가운데').toBeGreaterThan(60);
+    const grips = new Map(PLACEMENTS.map((note) => [note.grip, note]));
+    expect(grips.size).toBe(20);
+    for (const [grip, note] of grips) {
+      rig.show(note);
+      expect(deepest('left'), grip).toBeLessThan(0);
+    }
+  });
+
+  test('프로그 끝까지 그어도 오른손과 오른팔이 몸통을 뚫지 않는다', () => {
+    const left = { position: 'p1' as const, string: 0, lifts: [1, 1, 1, 1] as [number, number, number, number] };
+    for (let string = 0; string <= 3; string += 0.5)
+      for (const place of [0, 0.5, 1]) {
+        rig.place({ left, bow: { string, place, hop: 0 }, arm: { string, place } });
+        expect(deepest('right'), `현 ${string}, 활 ${place}`).toBeLessThan(0);
+      }
   });
 });
 
