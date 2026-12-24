@@ -32,6 +32,7 @@ export function HandPanel({
   const [show3d, setShow3d] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   const selected = options.find((option) => option.id === selectedId) ?? options[0];
   // 작게 볼 때는 왼손 클로즈업만 보여 준다(양손 그림은 가로로 길어 작은 시트에 들어가지 않는다).
@@ -44,6 +45,7 @@ export function HandPanel({
 
   const switchOption = (id: string) => {
     setSelectedId(id);
+    setFailedUrl(null);
     setNotice(null);
   };
   const toggle3d = () => {
@@ -63,7 +65,10 @@ export function HandPanel({
                   type="button"
                   className="chip"
                   aria-pressed={view === name}
-                  onClick={() => setView(name)}
+                  onClick={() => {
+                    setFailedUrl(null);
+                    setView(name);
+                  }}
                 >
                   {VIEW_LABELS[name]}
                 </button>
@@ -93,11 +98,22 @@ export function HandPanel({
             }}
           />
         ) : failedUrl === imageUrl ? (
-          <p className="hand-image-error" role="status">
-            손 모양 그림을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.
-          </p>
+          <div className="hand-image-error" role="status">
+            <p>손 모양 그림을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>
+            <button
+              type="button"
+              className="chip"
+              onClick={() => {
+                setFailedUrl(null);
+                setRetryCount((count) => count + 1);
+              }}
+            >
+              다시 시도
+            </button>
+          </div>
         ) : (
           <img
+            key={`${imageUrl}-${retryCount}`}
             className="hand-image"
             src={imageUrl}
             alt={handAltText(selected.info, shownView)}

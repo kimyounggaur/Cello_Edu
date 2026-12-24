@@ -219,7 +219,10 @@ export function Fingerboard({
               aria-label={marker.info.label}
               onClick={() => onMarker(marker)}
               onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') onMarker(marker);
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  onMarker(marker);
+                }
               }}
             >
               <circle cx={marker.x} cy={marker.y} r="24" fill="transparent" className="hit-area" />

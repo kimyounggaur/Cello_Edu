@@ -25,12 +25,13 @@ export function FinderPage({
         <h2 id="finder-title">음에서 손가락 자리 찾기</h2>
         <p>계이름을 누르면 가능한 위치와 초급 추천 위치가 지판에 표시됩니다.</p>
       </div>
-      <div className="note-grid" role="list" aria-label="찾을 음 선택">
+      <div className="note-grid" role="group" aria-label="찾을 음 선택">
         {chromaticPcs.map((pc) => (
           <button
             key={pc}
             type="button"
             className={selectedPc === pc ? 'note-choice active' : 'note-choice'}
+            aria-pressed={selectedPc === pc}
             onClick={() => onPc(pc)}
           >
             <strong>{displayName(pc, markerOptions.labelSystem, markerOptions)}</strong>
