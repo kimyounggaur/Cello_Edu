@@ -150,12 +150,16 @@ describe('음 상세 시트의 손 모양 패널', () => {
     expect(within(panel).getByText('1번 검지·2번 중지·3번 약지·4번 새끼')).toBeInTheDocument();
   });
 
-  test('그림을 못 받으면(오프라인 등) 안내 문구가 나오고 손가락 설명은 그대로 보인다', () => {
+  test('그림을 못 받으면(오프라인 등) 안내 문구와 다시 시도 버튼이 나오고, 누르면 같은 그림을 다시 시도한다', () => {
     render(<NoteSheet info={c4()} onClose={noop} />);
+    const src = getImage().getAttribute('src');
     fireEvent.error(getImage());
     expect(screen.getByText(/손 모양 그림을 불러오지 못했어요/)).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: /모양/ })).not.toBeInTheDocument();
     expect(screen.getByText('1번 검지·2번 중지·3번 약지')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+    expect(getImage().getAttribute('src')).toBe(src);
   });
 
   test('다른 음을 누르면(같은 시트가 열린 채) 고른 운지와 그림 종류가 처음으로 돌아간다', () => {

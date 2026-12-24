@@ -16,17 +16,28 @@ export async function ensureStarted() {
   if (typeof window === 'undefined') return null;
   if (!audioContext) {
     const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
-    audioContext = new AudioContextCtor();
+    if (!AudioContextCtor) return null;
+    try {
+      audioContext = new AudioContextCtor();
+    } catch {
+      return null;
+    }
   }
   // 처음에는 suspended, 아이폰에서 전화를 받고 나면 interrupted다. 어느 쪽이든 깨운다.
-  if (audioContext.state !== 'running') await audioContext.resume();
+  if (audioContext.state !== 'running') {
+    try {
+      await audioContext.resume();
+    } catch {
+      return null;
+    }
+  }
   return audioContext;
 }
 
 export async function playFreq(frequencyHz: number, duration = 0.62) {
   if (muted) return;
   const context = await ensureStarted();
-  if (!context) return;
+  if (!context || context.state !== 'running') return;
 
   const now = context.currentTime;
   const oscillator = context.createOscillator();
@@ -73,6 +84,12 @@ const BODY = [
 /** 누를 때 나는 소리와 크기가 비슷하게 들리는 값 */
 const BOW_LEVEL = 0.26;
 
+function holdOrCancel(param: AudioParam, now: number) {
+  const hold = param.cancelAndHoldAtTime as ((time: number) => AudioParam) | undefined;
+  if (typeof hold === 'function') hold.call(param, now);
+  else param.cancelScheduledValues(now);
+}
+
 /**
  * 활로 긋는 소리: start부터 end까지 이어진다.
  * 배음이 많은 톱니파를 쓴다. 누를 때의 소리(삼각파)는 낮은 현에서 폰 스피커로 거의 들리지 않는다.
@@ -81,6 +98,7 @@ function bowedTone(context: AudioContext, bus: AudioNode, frequencyHz: number, s
   const oscillator = context.createOscillator();
   const filter = context.createBiquadFilter();
   const gain = context.createGain();
+  const nodes: AudioNode[] = [oscillator, filter, gain];
   oscillator.type = 'sawtooth';
   oscillator.frequency.value = frequencyHz;
   filter.type = 'lowpass';
@@ -93,32 +111,60 @@ function bowedTone(context: AudioContext, bus: AudioNode, frequencyHz: number, s
     resonance.frequency.value = frequency;
     resonance.Q.value = width;
     resonance.gain.value = decibels;
+    nodes.push(resonance);
     last = last.connect(resonance);
   }
   last.connect(gain).connect(bus);
 
+  let ended = false;
+  let disconnected = false;
+  const disconnectAll = () => {
+    ended = true;
+    if (disconnected) return;
+    disconnected = true;
+    for (const node of nodes) {
+      try {
+        node.disconnect();
+      } catch {
+        /* 이미 해제된 노드는 무시한다. */
+      }
+    }
+  };
+  const stopSafely = (when: number) => {
+    try {
+      oscillator.stop(when);
+    } catch {
+      disconnectAll();
+    }
+  };
+  oscillator.onended = disconnectAll;
+
   // 활이 방향을 바꾸는 양 끝에서 소리가 짧게 줄어든다.
-  const edge = Math.min(0.08, (end - start) * 0.25);
+  const edge = Math.min(0.08, Math.max(0.005, (end - start) * 0.25));
   gain.gain.setValueAtTime(0, start);
   gain.gain.linearRampToValueAtTime(BOW_LEVEL, start + edge);
-  gain.gain.setValueAtTime(BOW_LEVEL, end - edge);
+  gain.gain.setValueAtTime(BOW_LEVEL, Math.max(start + edge, end - edge));
   gain.gain.linearRampToValueAtTime(0, end);
   oscillator.start(start);
-  oscillator.stop(end + 0.02);
+  stopSafely(end + 0.02);
 
   /** 지금 크기에서 time까지 줄여 끝낸다. */
   const endAt = (time: number) => {
-    const fade = Math.max(time - edge, context.currentTime);
-    gain.gain.cancelScheduledValues(context.currentTime);
-    gain.gain.setTargetAtTime(BOW_LEVEL, context.currentTime, 0.01);
+    if (ended) return;
+    const now = context.currentTime;
+    const fade = Math.max(time - edge, now);
+    holdOrCancel(gain.gain, now);
+    if (fade > now) gain.gain.setTargetAtTime(BOW_LEVEL, now, 0.01);
     gain.gain.setTargetAtTime(0, fade, edge / 3);
-    oscillator.stop(Math.max(time, fade) + 0.05);
+    stopSafely(Math.max(time, fade) + 0.05);
   };
   const cancel = () => {
+    if (ended) return;
+    ended = true;
     const now = context.currentTime;
-    gain.gain.cancelScheduledValues(now);
+    holdOrCancel(gain.gain, now);
     gain.gain.setTargetAtTime(0, now, 0.012);
-    oscillator.stop(now + 0.08);
+    stopSafely(now + 0.08);
   };
   return { start, endAt, cancel };
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, ChevronDown, CircleHelp, Moon } from 'lucide-react';
+import { BookOpen, ChevronDown, CircleHelp, Moon, Sun } from 'lucide-react';
 import { type FingerboardMarker, type LabelSystem, type NoteInfo, selfTest } from '../lib/celloData';
 import { playMidi, setAudioPreferences } from '../lib/audio';
 import { buildQuizQuestion, evaluatePlacementAnswer } from '../lib/practice';
@@ -59,11 +59,11 @@ export default function App() {
     [settings.labelSystem, settings.accidental, settings.tonicPc],
   );
 
-  const handleMarker = async (marker: FingerboardMarker) => {
+  const handleMarker = (marker: FingerboardMarker) => {
     setSelectedInfo(marker.info);
     setHighlightMidi(marker.info.midi);
     vibrate('tap', settings.haptics);
-    await playMidi(marker.info.midi);
+    void playMidi(marker.info.midi);
 
     if (activeTab === 'practice') {
       const question = buildQuizQuestion('note-to-place', 11, 0);
@@ -123,10 +123,10 @@ export default function App() {
           <button
             className="icon-button"
             type="button"
-            aria-label="테마 전환"
+            aria-label={settings.theme === 'dark' ? '밝은 테마로 전환' : '어두운 테마로 전환'}
             onClick={() => settings.setTheme(settings.theme === 'dark' ? 'light' : 'dark')}
           >
-            <Moon size={18} aria-hidden />
+            {settings.theme === 'dark' ? <Moon size={18} aria-hidden /> : <Sun size={18} aria-hidden />}
           </button>
         </div>
       </header>

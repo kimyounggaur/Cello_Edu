@@ -21,6 +21,7 @@ const KNOWN_CACHES = [SHELL_CACHE, ASSET_CACHE, HAND_IMAGES, HAND_MODELS];
 
 const SHELL_URLS = ['/', '/manifest.webmanifest', '/icon.svg'];
 const NETWORK_TIMEOUT_MS = 4000;
+const MAX_ASSETS = 24;
 const MAX_HAND_IMAGES = 240;
 const MAX_HAND_MODELS = 1;
 
@@ -51,7 +52,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.pathname.startsWith('/assets/')) {
-    event.respondWith(cacheFirst(event, request, ASSET_CACHE));
+    event.respondWith(cacheFirst(event, request, ASSET_CACHE, MAX_ASSETS));
     return;
   }
 
@@ -84,6 +85,7 @@ async function precache() {
 
   const assets = await caches.open(ASSET_CACHE);
   await Promise.all(assetUrls.map((assetUrl) => assets.add(assetUrl).catch(() => undefined)));
+  await trimCache(assets, MAX_ASSETS);
 }
 
 function isCacheable(response) {
@@ -113,6 +115,11 @@ async function networkFirst(event, request, cacheName, cacheKey) {
   const key = cacheKey ?? request;
   try {
     const response = await fetchWithTimeout(request, NETWORK_TIMEOUT_MS);
+    if (!response.ok) {
+      const cached = await cache.match(key);
+      if (cached) return cached;
+      return response;
+    }
     if (isCacheable(response)) {
       event.waitUntil(cache.put(key, response.clone()).catch(() => undefined));
     }

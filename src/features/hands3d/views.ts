@@ -130,6 +130,7 @@ export function bowView(contacts: Vector3[]): View {
 
 /** 양손 보기의 두 칸 [x, y, 폭, 높이]. WebGL처럼 아래가 0이다. 넓은 화면은 좌우로, 아니면 위아래로 나눈다. */
 export function splitPanes(width: number, height: number): [number, number, number, number][] {
+  if (width < 4 || height < 4) return [];
   if (width / height >= 1.6) {
     const left = Math.round(width * 0.42);
     return [

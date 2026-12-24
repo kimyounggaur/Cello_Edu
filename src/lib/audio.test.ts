@@ -77,4 +77,124 @@ describe('연주 소리', () => {
       window.AudioContext = Awake;
     }
   });
+
+  test('AudioContext가 없거나 resume이 거부되면 playMidi가 실패하지 않고 start는 false를 돌려준다', async () => {
+    const Awake = window.AudioContext;
+    const prevWebkit = window.webkitAudioContext;
+    window.AudioContext = undefined as unknown as typeof AudioContext;
+    window.webkitAudioContext = undefined;
+    try {
+      const { performanceSound, playMidi } = await load();
+      await expect(playMidi(57)).resolves.toBeUndefined();
+      expect(await performanceSound.start()).toBe(false);
+    } finally {
+      window.AudioContext = Awake;
+      window.webkitAudioContext = prevWebkit;
+    }
+
+    class Rejected {
+      state = 'suspended';
+      resume = () => Promise.reject(new Error('blocked'));
+    }
+    window.AudioContext = Rejected as unknown as typeof AudioContext;
+    try {
+      const { performanceSound, playMidi } = await load();
+      await expect(playMidi(57)).resolves.toBeUndefined();
+      expect(await performanceSound.start()).toBe(false);
+    } finally {
+      window.AudioContext = Awake;
+    }
+  });
+
+  test('bowedTone은 onended에서 모든 노드를 끊고, 종료 뒤에는 endAt·cancel을 무시한다', async () => {
+    const Awake = window.AudioContext;
+    const createdNodes: Array<{ disconnect: ReturnType<typeof vi.fn> }> = [];
+    const oscillators: Array<{ stop: ReturnType<typeof vi.fn>; onended: (() => void) | null }> = [];
+    const gains: Array<{ gain: { setTargetAtTime: ReturnType<typeof vi.fn> } }> = [];
+
+    class TrackingContext extends Awake {
+      override createOscillator() {
+        const osc = super.createOscillator();
+        vi.spyOn(osc, 'stop');
+        const disconnect = vi.spyOn(osc, 'disconnect');
+        oscillators.push(osc as unknown as { stop: ReturnType<typeof vi.fn>; onended: (() => void) | null });
+        createdNodes.push({ disconnect });
+        return osc;
+      }
+      override createBiquadFilter() {
+        const filter = super.createBiquadFilter();
+        createdNodes.push({ disconnect: vi.spyOn(filter, 'disconnect') });
+        return filter;
+      }
+      override createGain() {
+        const gain = super.createGain();
+        const setTargetAtTime = vi.spyOn(gain.gain, 'setTargetAtTime');
+        const disconnect = vi.spyOn(gain, 'disconnect');
+        gains.push({ gain: { setTargetAtTime } });
+        createdNodes.push({ disconnect });
+        return gain;
+      }
+    }
+
+    window.AudioContext = TrackingContext as unknown as typeof AudioContext;
+    try {
+      const { performanceSound } = await load();
+      expect(await performanceSound.start()).toBe(true);
+      const busGain = gains[0];
+      const toneNodes = createdNodes.slice(1);
+      const tone = performanceSound.tone(220, 0, 1);
+      const osc = oscillators[0];
+      const toneGain = gains[1].gain.setTargetAtTime;
+
+      expect(typeof osc.onended).toBe('function');
+      osc.onended?.();
+
+      // 버스 게인을 제외한 음 노드(oscillator + lowpass + 3 peaking + gain = 6개)가 모두 disconnect된다.
+      expect(toneNodes.length).toBe(0); // start 시점에는 버스 게인만 생성됨
+      expect(createdNodes.slice(1)).toHaveLength(6);
+      for (const node of createdNodes.slice(1)) {
+        expect(node.disconnect).toHaveBeenCalledTimes(1);
+      }
+
+      osc.stop.mockClear();
+      toneGain.mockClear();
+      busGain.gain.setTargetAtTime.mockClear();
+      tone.endAt(0.5);
+      tone.cancel();
+      expect(osc.stop).not.toHaveBeenCalled();
+      expect(toneGain).not.toHaveBeenCalled();
+    } finally {
+      window.AudioContext = Awake;
+    }
+  });
+
+  test('endAt(time)에서 페이드 시각이 현재 시각 이하이면 BOW_LEVEL을 중복 예약하지 않는다', async () => {
+    const Awake = window.AudioContext;
+    const setTargetCalls: Array<[number, number, number]> = [];
+    class SpyGainContext extends Awake {
+      override createGain() {
+        const gain = super.createGain();
+        const original = gain.gain.setTargetAtTime.bind(gain.gain);
+        gain.gain.setTargetAtTime = (target: number, startTime: number, timeConstant: number) => {
+          setTargetCalls.push([target, startTime, timeConstant]);
+          return original(target, startTime, timeConstant);
+        };
+        return gain;
+      }
+    }
+
+    window.AudioContext = SpyGainContext as unknown as typeof AudioContext;
+    try {
+      const { performanceSound } = await load();
+      expect(await performanceSound.start()).toBe(true);
+      const tone = performanceSound.tone(220, 0, 1);
+      setTargetCalls.length = 0;
+      tone.endAt(0.01); // now=0, edge=0.08 -> fade = max(0.01 - 0.08, 0) = 0 === now
+      expect(setTargetCalls).toHaveLength(1);
+      expect(setTargetCalls[0][0]).toBe(0);
+      expect(setTargetCalls[0][1]).toBe(0);
+    } finally {
+      window.AudioContext = Awake;
+    }
+  });
 });

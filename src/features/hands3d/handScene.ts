@@ -122,7 +122,10 @@ export async function createHandScene(options: CreateHandSceneOptions): Promise<
   const camera = new PerspectiveCamera(35, 1, 0.01, 20);
   const paneCameras = [new PerspectiveCamera(35, 1, 0.01, 20), new PerspectiveCamera(35, 1, 0.01, 20)];
   const pmrem = new PMREMGenerator(renderer);
-  const environment = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  const room = new RoomEnvironment();
+  const environment = pmrem.fromScene(room, 0.04);
+  room.dispose();
+  pmrem.dispose();
   scene.environment = environment.texture;
 
   const controls = new OrbitControls(camera, canvas);
@@ -163,7 +166,7 @@ export async function createHandScene(options: CreateHandSceneOptions): Promise<
     renderer.setScissorTest(true);
     splitPanes(width, height).forEach(([x, y, w, h], index) => {
       const view = paneViews[index];
-      if (!view) return;
+      if (!view || w <= 0 || h <= 0) return;
       const pane = paneCameras[index];
       pane.position.copy(view.position);
       pane.lookAt(view.target);
@@ -206,7 +209,6 @@ export async function createHandScene(options: CreateHandSceneOptions): Promise<
     controls.dispose();
     if (model) disposeObject(model);
     environment.dispose();
-    pmrem.dispose();
     renderer.dispose();
     // 컨텍스트 분실 리스너는 위에서 이미 떼었으므로 onContextLost가 불리지 않는다.
     renderer.forceContextLoss();

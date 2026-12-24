@@ -80,8 +80,9 @@ export class Player {
   private anchor = { beat: 0, time: 0 };
   private clock: Pick<SoundClock, 'now' | 'latency'> = wallClock;
   private silent = false;
-  private tones: Array<{ order: number; tone: Tone }> = [];
+  private tones: Array<{ order: number; end: number; tone: Tone }> = [];
   private nextTone = 0;
+  private running = false;
   private turn = 0; // 늦게 깨어난 소리가 그 사이의 조작을 덮어쓰지 않게 한다
   private frame = 0;
   private timer = 0;
@@ -148,6 +149,11 @@ export class Player {
 
   setTempo(bpm: number, slow: boolean) {
     if (bpm === this.bpm && slow === this.slow) return;
+    if (!this.running) {
+      this.bpm = bpm;
+      this.slow = slow;
+      return;
+    }
     const beat = this.scheduledBeat();
     this.bpm = bpm;
     this.slow = slow;
@@ -218,6 +224,7 @@ export class Player {
     this.clock = audible ? this.sound : wallClock;
     this.anchor = { beat, time: this.clock.now() + START_DELAY };
     this.nextTone = Math.max(0, this.orderAt(beat));
+    this.running = true;
     this.pump();
     this.timer = window.setInterval(this.pump, 200); // 화면 그리기가 밀려도 소리 예약은 이어지게
     this.frame = requestAnimationFrame(this.tick);
@@ -225,6 +232,7 @@ export class Player {
 
   private halt() {
     this.turn += 1;
+    this.running = false;
     cancelAnimationFrame(this.frame);
     window.clearInterval(this.timer);
     for (const { tone } of this.tones) tone.cancel();
@@ -238,6 +246,7 @@ export class Player {
     this.beat = Math.max(this.beat, heard); // 출발 직후에는 아직 들리는 것이 없으므로 제자리에서 기다린다
     if (this.beat < this.endBeat()) return this.update('playing');
     this.beat = this.endBeat();
+    this.running = false;
     cancelAnimationFrame(this.frame);
     window.clearInterval(this.timer);
     this.tones = [];
@@ -246,31 +255,36 @@ export class Player {
 
   /** 곧 울릴 음을 소리 시계에 예약한다. */
   private pump = () => {
-    if (this.clock !== this.sound) return;
+    if (!this.running || this.clock !== this.sound) return;
     const now = this.clock.now();
+    if (this.tones.length > 0) this.tones = this.tones.filter(({ end }) => end > now);
     for (let cue = this.cueAt(this.nextTone); cue; cue = this.cueAt(this.nextTone)) {
       const [start, end] = [this.timeOf(cue.start), this.timeOf(cue.end)];
       if (start > now + HORIZON) return;
       const tone = end > now + 0.05 && this.sound.tone(cue.note.info.frequencyHz, Math.max(start, now), end);
-      if (tone) this.tones.push({ order: this.nextTone, tone });
+      if (tone) this.tones.push({ order: this.nextTone, end, tone });
       this.nextTone += 1;
     }
   };
 
   /** 템포나 반복이 바뀌었을 때: 울리는 음은 끝나는 시각만 고치고, 아직 시작하지 않은 음은 다시 예약한다. */
   private reschedule() {
-    if (this.view.status !== 'playing') return;
+    if (!this.running) return;
     const now = this.clock.now();
-    this.tones = this.tones.filter(({ order, tone }) => {
+    const kept: Array<{ order: number; end: number; tone: Tone }> = [];
+    for (const { order, end, tone } of this.tones) {
+      if (end <= now) continue;
       const cue = this.cueAt(order);
       if (cue && tone.start <= now) {
-        tone.endAt(this.timeOf(cue.end));
-        return true;
+        const nextEnd = this.timeOf(cue.end);
+        tone.endAt(nextEnd);
+        if (nextEnd > now) kept.push({ order, end: nextEnd, tone });
+      } else {
+        tone.cancel();
+        this.nextTone = Math.min(this.nextTone, order);
       }
-      tone.cancel();
-      this.nextTone = Math.min(this.nextTone, order);
-      return false;
-    });
+    }
+    this.tones = kept;
     this.pump();
   }
 

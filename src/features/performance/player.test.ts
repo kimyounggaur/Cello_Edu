@@ -11,6 +11,7 @@ interface Played {
   start: number;
   end: number;
   canceledAt: number;
+  endAtCalls: number;
 }
 
 /** 시각을 스스로 세는 가짜 소리. 예약된 음을 모두 적어 둔다. */
@@ -21,11 +22,14 @@ function fakeSound(options: { works?: boolean; latency?: number } = {}) {
     now: () => performance.now() / 1000,
     latency: () => options.latency ?? 0,
     tone: (frequency, start, end) => {
-      const tone: Played = { hz: frequency, start, end, canceledAt: Infinity };
+      const tone: Played = { hz: frequency, start, end, canceledAt: Infinity, endAtCalls: 0 };
       played.push(tone);
       return {
         start,
-        endAt: (time) => (tone.end = time),
+        endAt: (time) => {
+          tone.endAtCalls += 1;
+          tone.end = time;
+        },
         cancel: () => (tone.canceledAt = sound.now()),
       };
     },
@@ -143,6 +147,49 @@ describe('전체 듣기', () => {
     expect(starts[2] - starts[1]).toBeCloseTo(0.75, 1);
     expect(starts[3] - starts[2]).toBeCloseTo(0.5, 6);
     expect(heard().map((tone) => tone.hz)).toEqual(hz);
+  });
+
+  test('반복·진행 중 템포를 바꿔도 이미 끝난 음에는 endAt을 다시 부르지 않는다', async () => {
+    const { sound, played } = fakeSound();
+    const player = new Player(plan, sound);
+    player.setTempo(120, false);
+    player.setLoop(true);
+    player.toggle();
+    await run(5.25); // 2바퀴째 첫 음 근처 — 앞선 1바퀴 음들은 이미 끝났다
+    player.setTempo(90, false);
+    const endedBefore = played.filter((tone) => tone.end <= performance.now() / 1000);
+    const active = played.filter(
+      (tone) => tone.start <= performance.now() / 1000 && tone.end > performance.now() / 1000,
+    );
+    expect(endedBefore.length).toBeGreaterThanOrEqual(8);
+    for (const tone of endedBefore) expect(tone.endAtCalls).toBe(0);
+    expect(active).toHaveLength(1);
+    expect(active[0].endAtCalls).toBe(1);
+  });
+
+  test('두 번째 재생에서 sound.start가 대기 중일 때 템포·반복을 바꿔도 이전 앵커로 중복 예약하지 않는다', async () => {
+    const { sound, played } = fakeSound();
+    const player = new Player(plan, sound);
+    player.setTempo(60, false);
+    player.toggle();
+    await run(1.5);
+    player.pause();
+    const countAfterFirst = played.length;
+
+    let wake: (works: boolean) => void = () => undefined;
+    vi.mocked(sound.start).mockReturnValueOnce(new Promise((resolve) => (wake = resolve)));
+    player.toggle(); // 두 번째 재생 시작(아직 start 대기 중)
+    player.setTempo(120, false);
+    player.setLoop(true);
+    expect(played).toHaveLength(countAfterFirst);
+
+    wake(true);
+    await run(0.1);
+    const secondRun = played.slice(countAfterFirst);
+    expect(secondRun.length).toBeGreaterThan(0);
+    // 대기 중 바뀐 템포(120)로 새 음이 예약되고, 중복된 시작 시각이 없어야 한다.
+    const starts = secondRun.map((tone) => tone.start.toFixed(3));
+    expect(new Set(starts).size).toBe(starts.length);
   });
 
   test('반복은 한 박 쉬고 처음으로 돌아가고, 끄면 그 바퀴까지만 연주한다', async () => {
