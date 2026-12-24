@@ -306,7 +306,7 @@ export function V3dCameras() {
     { n: 4, frame: { x: 6, y: 6, w: 232, h: 150 }, dash: true },
   ];
   return (
-    <Svg h={236}>
+    <Svg h={254}>
       <rect x={6} y={6} width={232} height={150} rx={12} fill="#1d1812" stroke="#b7ac92" strokeOpacity={0.32} />
       <ellipse cx={120} cy={92} rx={34} ry={46} fill="none" stroke="#b7ac92" strokeOpacity={0.5} strokeWidth={2} />
       <line x1={120} y1={30} x2={120} y2={150} stroke="#b7ac92" strokeOpacity={0.5} strokeWidth={2} />
@@ -335,6 +335,11 @@ export function V3dCameras() {
       <Num x={22} y={20} n={1} />
       <Num x={148} y={84} n={2} />
       <Num x={238} y={6} n={4} />
+      {/* 내 눈: 위에서 지판을 내려다본다 */}
+      <path d="M 160 44 l -26 16 m 9 -13 l -10 14 l 17 0" fill="none" className="ln c-acc" strokeWidth={2.4} />
+      <path d="M 160 36 q 15 -15 30 0 q -15 15 -30 0 z" fill="#1d1812" className="ln c-acc" strokeWidth={2} />
+      <circle cx={175} cy={36} r={4} className="m-gold" />
+      <Num x={204} y={36} n={5} />
       <Legend x={252} y={26} n={1} size={12}>
         왼손
       </Legend>
@@ -347,10 +352,17 @@ export function V3dCameras() {
       <Legend x={252} y={116} n={4} size={12}>
         전체
       </Legend>
+      <Legend x={252} y={146} n={5} size={12}>
+        내 눈
+      </Legend>
       <Lines
         x={12}
         y={188}
-        lines={['칩을 누르면 카메라가 그 부분으로 옮겨 가요.', '양손은 1과 2를 위아래로 함께 보여 줘요.']}
+        lines={[
+          '칩을 누르면 카메라가 그 부분으로 옮겨 가요.',
+          '양손은 1과 2를 위아래로 함께 보여 줘요.',
+          '내 눈은 연주하는 사람이 내려다보는 모습이에요.',
+        ]}
         size={12}
         lh={17}
         anchor="start"
