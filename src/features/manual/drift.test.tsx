@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import swSource from '../../../public/sw.js?raw';
 import appSource from '../../app/App.tsx?raw';
-import { fingerboardMarkers, freqOfMidi } from '../../lib/celloData';
+import { SCALES, fingerboardMarkers, freqOfMidi } from '../../lib/celloData';
 import { handModelUrl } from '../../lib/hands';
 import { vibrate } from '../../lib/haptics';
 import audioSource from '../../lib/audio.ts?raw';
@@ -11,6 +11,8 @@ import { useSettings } from '../../store/useSettings';
 import App from '../../app/App';
 import finderSource from '../finder/FinderPage.tsx?raw';
 import moreSource from '../more/MorePage.tsx?raw';
+import viewerSource from '../note-sheet/HandViewer3D.tsx?raw';
+import { planScale } from '../performance/score';
 import scalesSource from '../scales/ScalesPage.tsx?raw';
 import {
   BOARD_MARKER_COUNT,
@@ -18,7 +20,6 @@ import {
   LABEL_SYSTEMS,
   OFFLINE,
   SCALE_NOTES,
-  SEQUENCE_GAP,
   TEMPO,
   TONE,
   VOLUME,
@@ -37,16 +38,12 @@ describe('소리(src/lib/audio.ts)', () => {
   test('음색·필터·소리 곡선이 매뉴얼의 소리 장과 같다', () => {
     expect(audioSource).toContain(`oscillator.type = '${TONE.wave}'`);
     expect(audioSource).toContain(`filter.frequency.setValueAtTime(${TONE.lowpassHz}, now)`);
-    expect(audioSource).toContain(`linearVolume * ${TONE.peakGain}), now + ${TONE.attackSec})`);
-    expect(audioSource).toContain(`linearVolume * ${TONE.holdGain}), now + ${TONE.decaySec})`);
+    expect(audioSource).toContain(`loudness * ${TONE.peakGain}), now + ${TONE.attackSec})`);
+    expect(audioSource).toContain(`loudness * ${TONE.holdGain}), now + ${TONE.decaySec})`);
   });
 
-  test('한 음의 길이와 음계 연주의 길이·간격이 같다', () => {
+  test('누를 때 한 음의 길이가 같다', () => {
     expect(audioSource.match(new RegExp(`duration = ${TONE.durationSec}\\b`, 'g'))).toHaveLength(2);
-    expect(audioSource).toContain(`await playMidi(midi, ${TONE.scaleDurationSec})`);
-    expect(audioSource).toContain(
-      `Math.max(${SEQUENCE_GAP.minMs}, Math.round((60_000 / bpm) * ${SEQUENCE_GAP.ratio}))`,
-    );
   });
 
   test('처음 볼륨과 가온 라(A4) 기준음이 같다', () => {
@@ -103,8 +100,27 @@ describe('설정과 슬라이더', () => {
     expect(scalesSource).toContain(`max="${TEMPO.max}"`);
   });
 
-  test('음계는 한 옥타브 여덟 음이다', () => {
-    expect(SCALE_NOTES).toBe(8);
+  test('음계는 한 옥타브 여덟 음이고, 첫 음은 내림활이다', () => {
+    for (const scale of SCALES) {
+      const plan = planScale(scale);
+      expect(plan).toHaveLength(SCALE_NOTES);
+      expect(plan.map((note) => note.bow)).toEqual(['down', 'up', 'down', 'up', 'down', 'up', 'down', 'up']);
+    }
+  });
+
+  test('음계 탭의 버튼과 안내 글이 매뉴얼에 적은 글과 같다', () => {
+    for (const label of [
+      '느리게 ½',
+      '반복',
+      '양손 3D로 보기 · 약',
+      '전체 듣기',
+      '일시정지',
+      '이어 듣기',
+      '움직임 보기',
+    ])
+      expect(scalesSource, label).toContain(label);
+    for (const label of ['처음으로', '앞 음', '다음 음']) expect(scalesSource).toContain(`aria-label="${label}"`);
+    for (const label of ['이 음 연주 보기', '다시 보기']) expect(viewerSource).toContain(`'${label}'`);
   });
 });
 
@@ -164,7 +180,7 @@ describe('알려진 한계 — 고쳐지면 매뉴얼의 "지금은 ~" 안내를
     ).not.toContain('correct');
   });
 
-  test('모션 줄이기 칸: 설정에 저장만 되고 앱의 어디에서도 읽지 않는다', () => {
+  test('모션 줄이기 칸: 음계 탭의 양손 3D에만 쓰인다', () => {
     const sources = import.meta.glob(['../../**/*.{ts,tsx}', '!../../**/*.test.{ts,tsx}', '!../manual/**'], {
       query: '?raw',
       import: 'default',
@@ -176,7 +192,11 @@ describe('알려진 한계 — 고쳐지면 매뉴얼의 "지금은 ~" 안내를
       .sort();
     expect(
       users,
-      '모션 줄이기 설정을 쓰는 곳이 생겼어요. 매뉴얼(더보기·키보드와 접근성 장·삽화)의 "효과가 없어요" 안내를 고치세요.',
-    ).toEqual(['MorePage.tsx', 'useSettings.ts']);
+      '모션 줄이기 설정을 쓰는 곳이 달라졌어요. 매뉴얼(더보기·음계·키보드와 접근성 장·삽화)의 "양손 3D에만 적용돼요" 안내를 고치세요.',
+    ).toEqual(['MorePage.tsx', 'useReducedMotion.ts', 'useSettings.ts']);
+    const readers = Object.keys(sources)
+      .filter((name) => /useReducedMotion\(\)/.test(sources[name]) && !name.endsWith('/useReducedMotion.ts'))
+      .map((name) => name.split('/').pop());
+    expect(readers).toEqual(['ScalesPage.tsx']);
   });
 });

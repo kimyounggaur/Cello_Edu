@@ -8,7 +8,10 @@
  *   ├ LeftHand·LeftHand_Nails 뼈대 달린 왼손. 관절 이름과 축은 WebXR 규칙(L_wrist, L_index-finger-phalanx-distal …) + L_forearm
  *   └ Cam_LeftHand · Cam_RightHand · Cam_Overview
  *
- * 자세는 애니메이션 `Fingerings` 하나에 들어 있다. t초의 장면이 t번째 자세다(0초 = poses[0]).
+ * 자세는 시간표(애니메이션) 세 개에 들어 있다. 이어서 재생하는 것이 아니라 필요한 칸을 꺼내 쓴다.
+ *   Fingerings  t초의 장면이 t번째 자세다(0초 = poses[0]).
+ *   Lifted      같은 순서로, 누르던 손가락을 제자리 위로 든 모습(손가락 마디만).
+ *   Frames      연주할 때 쓰는 손 틀(extras.frames.ids). 틀마다 두 칸: 1~4번을 모두 누른 모습, 모두 든 모습.
  */
 import { invertRigid, multiply, quaternionOf, scaleTranslation, transformPoint, translationOf } from './affine.mjs';
 import {
@@ -20,7 +23,7 @@ import {
   pointToGltf,
   stringBends,
 } from './celloGeometry.mjs';
-import { fitCorrectives, fitWeights } from './fitSkin.mjs';
+import { fitCorrectives, fitWeights, sewFolds } from './fitSkin.mjs';
 import { GlbWriter, encoderReady, packNormals, packRotations } from './glb.mjs';
 import {
   BONES,
@@ -35,6 +38,8 @@ import {
 import { readPackage } from './readPackage.mjs';
 
 export const CLIP_NAME = 'Fingerings';
+export const LIFTED_CLIP_NAME = 'Lifted';
+export const FRAMES_CLIP_NAME = 'Frames';
 /** 뼈만으로 나오지 않는 살(마디 접힘, 눌린 손끝)을 담는 보정 모양의 수. 늘리면 원본에 가까워지고 파일이 커진다. */
 export const CORRECTIVE_COUNT = 24;
 
@@ -46,22 +51,44 @@ const STRING_SIDES = 12;
 
 // ───────────────────────────── 왼손 ─────────────────────────────
 
+/** 자세 값 하나 → 관절마다의 배치(부모 기준, mm)와 뿌리의 월드 배치(m), 첼로 좌표의 관절들(mm) */
+function posed(solution) {
+  const { angles, placement } = readSolution(solution);
+  const toCello = handToCello(placement);
+  const joints = handJoints(angles).map((joint) => multiply(toCello, joint));
+  return { locals: localJoints(angles), root: placementToGltf(joints[0]), joints };
+}
+
 /** 자세마다의 관절 배치. 맞추기(fit)는 mm·첼로 좌표, 파일은 m·glTF 좌표를 쓴다. */
 function poseSkeleton(placements, solutions) {
   const restJoints = handJoints(restAngles());
   const toBone = restJoints.map(invertRigid);
   const poses = placements.map(({ id }) => {
     if (!solutions[id]) throw new Error(`${id}: 자세 값(leftHandPoses.json)이 없습니다`);
-    const { angles, placement } = readSolution(solutions[id]);
-    const toCello = handToCello(placement);
-    const joints = handJoints(angles).map((joint) => multiply(toCello, joint));
-    return {
-      locals: localJoints(angles),
-      root: placementToGltf(joints[0]),
-      transforms: joints.map((joint, bone) => multiply(joint, toBone[bone])),
-    };
+    const { locals, root, joints } = posed(solutions[id]);
+    return { locals, root, transforms: joints.map((joint, bone) => multiply(joint, toBone[bone])) };
   });
   return { restJoints, toBone, poses };
+}
+
+/**
+ * 연주할 때 쓰는 자세(motionPoses.json) → 시간표 두 개의 관절 배치.
+ *  - lifted: 운지마다, 누르던 손가락의 각도만 든 값으로 바꾼 자세
+ *  - frames: 손 틀마다 [모두 누른 자세, 모두 든 자세]
+ */
+function motionSkeleton(placements, solutions, motion) {
+  const withFingers = (solution, fingers) => [...fingers, ...solution.slice(fingers.length)];
+  const lifted = placements.map(({ id, finger }) => {
+    const fingers = finger === 0 ? [] : motion.lifted[id];
+    if (fingers?.length !== finger * 4)
+      throw new Error(`${id}: 든 손가락의 각도(motionPoses.json)가 없거나 개수가 다릅니다`);
+    return posed(withFingers(solutions[id], fingers));
+  });
+  const frames = Object.values(motion.frames).flatMap(({ pressed, lifted: fingers }) => [
+    posed(pressed),
+    posed(withFingers(pressed, fingers)),
+  ]);
+  return { lifted, frames, frameIds: Object.keys(motion.frames) };
 }
 
 /** glTF 좌표(m)의 점·방향 배열 → 첼로 좌표. 위치는 mm로 바꾼다. */
@@ -75,7 +102,7 @@ function toCelloArray(values, unit) {
   return out;
 }
 
-function fitLeftHand(source, skeleton, correctives) {
+function fitLeftHand(source, triangles, skeleton, correctives) {
   const { toBone, poses } = skeleton;
   const targets = toCelloArray(source.positions, 1000);
   const normals = toCelloArray(source.normals, 1);
@@ -84,7 +111,8 @@ function fitLeftHand(source, skeleton, correctives) {
     const [x, y, z] = transformPoint(toBone[bone], point);
     return Math.hypot(x, y, z - Math.min(0, Math.max(-BONES[bone].length, z)));
   };
-  const weights = fitWeights({ targets, transforms, distanceToBone });
+  const fitted = fitWeights({ targets, transforms, distanceToBone });
+  const weights = sewFolds({ targets, transforms, triangles, ...fitted });
   const shape = fitCorrectives({ targets, normals, transforms, ...weights, count: correctives });
   return { ...weights, ...shape };
 }
@@ -423,10 +451,12 @@ function writeStrings(writer, placements, material, root) {
   return tracks;
 }
 
-function writeClip(writer, tracks, poseCount) {
-  const times = Float32Array.from({ length: poseCount }, (_, i) => i);
-  const input = writer.accessor('time', times, { type: 'SCALAR', min: [0], max: [poseCount - 1] });
-  const animation = { name: CLIP_NAME, channels: [], samplers: [] };
+/** 시간표 하나. 칸은 1초 간격이고, 트랙마다 values의 개수가 칸의 수다. */
+function writeClip(writer, name, tracks) {
+  const count = tracks[0].values.length;
+  const times = Float32Array.from({ length: count }, (_, i) => i);
+  const input = writer.accessor('time', times, { type: 'SCALAR', min: [0], max: [count - 1] });
+  const animation = { name, channels: [], samplers: [] };
   for (const { node, path, values } of tracks) {
     const flat = values.flat();
     let output;
@@ -447,19 +477,21 @@ function writeClip(writer, tracks, poseCount) {
     const sampler = animation.samplers.push({ input, output, interpolation: 'LINEAR' }) - 1;
     animation.channels.push({ sampler, target: { node, path } });
   }
-  writer.json.animations = [animation];
+  (writer.json.animations ??= []).push(animation);
 }
 
 /**
  * @param files 운지마다 구운 GLB 84개의 경로(placements와 같은 순서)
  * @param placements 매니페스트의 항목(순서가 곧 자세 번호)
  * @param solutions { id: 자세 값 32개 }
+ * @param motion 연주할 때 쓰는 자세(motionPoses.json)
  * @returns {{ bytes: Buffer, source: { positions, normals } }} 파일 내용과, 원본과 견줄 때 쓰는 왼손 84벌(m)
  */
 export async function buildHandModel({
   files,
   placements,
   solutions,
+  motion,
   correctives = CORRECTIVE_COUNT,
   compress = true,
   log = () => {},
@@ -469,8 +501,10 @@ export async function buildHandModel({
   const { reference, cello, bow, left, cameras } = await readPackage(files, placements);
   log(`원본 GLB ${placements.length}개를 읽었습니다`);
   const skeleton = poseSkeleton(placements, solutions);
+  const moving = motionSkeleton(placements, solutions, motion);
   const nails = fitNails(left.LeftHand_Nails, skeleton);
-  const hand = fitLeftHand(left.LeftHand, skeleton, correctives);
+  const triangles = reference.readAccessor(left.LeftHand.primitive.indices).array;
+  const hand = fitLeftHand(left.LeftHand, triangles, skeleton, correctives);
   log(`왼손 스킨을 맞췄습니다 (정점 ${hand.influences.length}개, 보정 모양 ${correctives}개)`);
 
   const writer = new GlbWriter({ generator: 'Cello_Edu scripts/hands (meshoptimizer)', compress });
@@ -483,6 +517,8 @@ export async function buildHandModel({
       units: 'metres; origin = fingerboard surface centre at the nut; +Y = toward scroll, +Z = front',
       clip: CLIP_NAME,
       poses: placements.map(({ id }) => id),
+      lifted: LIFTED_CLIP_NAME,
+      frames: { clip: FRAMES_CLIP_NAME, ids: moving.frameIds },
     },
   });
 
@@ -531,19 +567,32 @@ export async function buildHandModel({
     path: 'rotation',
     values: perPose(({ string }) => quaternionOf(placementsOfBow[string])),
   });
-  tracks.push({ node: joints[0], path: 'translation', values: perPose((_, pose) => translationOf(pose.root)) });
-  tracks.push({ node: joints[0], path: 'rotation', values: perPose((_, pose) => quaternionOf(pose.root)) });
-  for (let bone = 1; bone < BONES.length; bone += 1) {
-    const values = perPose((_, pose) => quaternionOf(pose.locals[bone]));
-    const moves = values.some((q) => q.some((value, i) => Math.abs(value - values[0][i]) > 1e-9));
-    if (moves) tracks.push({ node: joints[bone], path: 'rotation', values });
-  }
+  const rotationsOf = (poses, bone) => poses.map(({ locals }) => quaternionOf(locals[bone]));
+  const bones = BONES.map((_, bone) => bone).slice(1);
+  const movingBones = bones.filter((bone) => {
+    const [first, ...rest] = rotationsOf(skeleton.poses, bone);
+    return rest.some((q) => q.some((value, i) => Math.abs(value - first[i]) > 1e-9));
+  });
+  /** 손 전체의 자리와 움직이는 관절 모두 */
+  const handTracks = (poses) => [
+    { node: joints[0], path: 'translation', values: poses.map(({ root: at }) => translationOf(at)) },
+    { node: joints[0], path: 'rotation', values: poses.map(({ root: at }) => quaternionOf(at)) },
+    ...movingBones.map((bone) => ({ node: joints[bone], path: 'rotation', values: rotationsOf(poses, bone) })),
+  ];
+  tracks.push(...handTracks(skeleton.poses));
   tracks.push({
     node: handNode,
     path: 'weights',
     values: placements.map((_, pose) => hand.shapes.map(({ strength }) => strength[pose])),
   });
-  writeClip(writer, tracks, placements.length);
+  writeClip(writer, CLIP_NAME, tracks);
+  const fingerBones = bones.filter((bone) => /-finger-phalanx-/.test(BONES[bone].name));
+  writeClip(
+    writer,
+    LIFTED_CLIP_NAME,
+    fingerBones.map((bone) => ({ node: joints[bone], path: 'rotation', values: rotationsOf(moving.lifted, bone) })),
+  );
+  writeClip(writer, FRAMES_CLIP_NAME, handTracks(moving.frames));
 
   return { bytes: await writer.finish(), source: left.LeftHand };
 }

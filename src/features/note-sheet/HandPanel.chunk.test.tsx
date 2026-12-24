@@ -4,10 +4,10 @@ import { noteInfoAt } from '../../lib/celloData';
 import { NoteSheet } from './NoteSheet';
 
 // 3D 보기 조각(three.js가 든 지연 로딩 파일)을 받지 못하는 상황 — 한 번도 3D를 안 연 채 오프라인이 된 경우 등.
-vi.mock('./HandViewer3D', () => ({
+vi.mock('../hands3d/screens3D', () => ({
   // import()는 성공하지만 꺼내 쓰는 순간 던진다 — React.lazy가 받는 실패와 같은 모양이다.
-  get default(): never {
-    throw new Error('Failed to fetch dynamically imported module: /assets/HandViewer3D-test.js');
+  get HandViewer3D(): never {
+    throw new Error('Failed to fetch dynamically imported module: /assets/screens3D-test.js');
   },
 }));
 vi.mock('../../data/hands/assetVersion.generated', () => ({ HANDS_IMAGE_VERSION: 'tv', HANDS_MODEL_VERSION: 'tv' }));

@@ -1,4 +1,4 @@
-import { BookOpen, Check, ChevronsDown, Gauge, Hand, Settings, X } from 'lucide-react';
+import { BookOpen, Check, ChevronsDown, Gauge, Hand, Pause, Play, Settings, X } from 'lucide-react';
 import {
   POSITIONS,
   SCALES,
@@ -13,11 +13,20 @@ import {
 } from '../../../lib/celloData';
 import { buildQuizQuestion, evaluatePlacementAnswer } from '../../../lib/practice';
 import { Arrow, Badge, Lines, Ln, Marker, Svg, Txt } from '../../rulebook/figures/svg';
-import { TEMPO, sequenceGapMs } from './appFacts';
+import { REST_BEATS, SCALE_NOTES, SLOW_RATE, TEMPO, noteSec } from './appFacts';
 import { IcoC, Legend, Panel, Pin, Pins, StepRows, TxtB, Zone } from './kit';
-import { B3_INFO, DEFAULT_OPTIONS, FIG_W, panelHeight, wrapText } from './layout';
+import { B3_INFO, DEFAULT_OPTIONS, FIG_W, SCALES_BOARD_Y, panelHeight, wrapText } from './layout';
 import { boardPoint } from './points';
-import { BoardMock, FinderScreen, MoreScreen, PracticeScreen, ScalesScreen } from './screens';
+import {
+  BoardMock,
+  BowMark,
+  FinderScreen,
+  MoreScreen,
+  NowStrip,
+  PracticeScreen,
+  ScalesScreen,
+  Transport,
+} from './screens';
 
 /* ───────────── 8장 찾기 탭 ───────────── */
 
@@ -405,24 +414,30 @@ export function PracticeLimit() {
 /* ───────────── 10장 음계 탭 ───────────── */
 
 export function ScalesScreenFig() {
-  const crop = { x: 0, y: 60, w: 360, h: 530 };
+  const crop = { x: 0, y: 180, w: 360, h: 606 };
   return (
     <Svg h={Math.ceil(panelHeight(crop))}>
       <Panel
         crop={crop}
         over={(t) => (
           <>
-            <Zone t={t} x={26} y={203} w={308} h={77} r={10} />
-            <Zone t={t} x={26} y={287} w={308} h={58} r={10} />
-            <Zone t={t} x={30} y={350} w={300} h={52} r={26} />
-            <Zone t={t} x={10} y={427} w={340} h={162} />
+            <Zone t={t} x={24} y={199} w={312} h={80} r={10} />
+            <Zone t={t} x={24} y={285} w={312} h={57} r={10} />
+            <Zone t={t} x={26} y={344} w={156} h={52} r={26} />
+            <Zone t={t} x={128} y={396} w={206} h={52} r={26} />
+            <Zone t={t} x={24} y={482} w={312} h={57} r={10} />
+            <Zone t={t} x={26} y={540} w={308} h={56} r={28} />
+            <Zone t={t} x={10} y={617} w={340} h={164} />
             <Pins
               t={t}
               items={[
-                [1, 334, 205],
-                [2, 334, 289],
-                [3, 330, 352],
-                [4, 346, 429],
+                [1, 336, 201],
+                [2, 336, 287],
+                [3, 182, 346],
+                [4, 334, 398],
+                [5, 24, 484],
+                [6, 334, 542],
+                [7, 348, 619],
               ]}
             />
           </>
@@ -435,23 +450,202 @@ export function ScalesScreenFig() {
 }
 
 export function ScalesSteps() {
-  const top = { x: 14, y: 427, w: 332, h: 164 };
-  const board = { x: 14, y: 603, w: 332, h: 210 };
+  const top = { x: 14, y: 617, w: 332, h: 164 };
+  const board = { x: 14, y: SCALES_BOARD_Y, w: 332, h: 210 };
   const h1 = panelHeight(top);
   const h2 = panelHeight(board);
-  const d2 = boardPoint('C', 2, { compact: true, top: 603 });
+  const d2 = boardPoint('C', 2, { compact: true, top: SCALES_BOARD_Y });
   return (
     <Svg h={Math.ceil(h1 + 44 + h2 + 4)}>
-      <Panel crop={top} over={(t) => <Pin t={t} n={1} x={101} y={434} />}>
+      <Panel crop={top} over={(t) => <Pin t={t} n={1} x={101} y={624} />}>
         <ScalesScreen step={1} bare />
       </Panel>
       <Arrow x1={FIG_W / 2} y1={h1 + 6} x2={FIG_W / 2} y2={h1 + 34} tone="acc" />
       <Txt x={FIG_W / 2 + 14} y={h1 + 26} size={12.5} anchor="start" weight={800}>
-        소리 없이 지판만 켜져요
+        그 음만 울리고 멈춰요
       </Txt>
       <Panel y={h1 + 42} crop={board} over={(t) => <Pin t={t} n={2} x={d2.x - 27} y={d2.y} />}>
         <ScalesScreen step={1} bare />
       </Panel>
+    </Svg>
+  );
+}
+
+/** 양손 3D 무대의 두 칸: 위는 왼손, 아래는 활과 오른손. 실제 화면은 3D 모델이고, 여기서는 무엇이 보이는지만 단순하게 그린다. */
+export function ScalesStageFig() {
+  const crop = { x: 14, y: 0, w: 332, h: 452 };
+  const stage = { x: 31, y: 62, w: 298 };
+  const strings = [96, 107, 118, 129];
+  /** 손가락 하나: 오른쪽(손바닥)에서 뻗어 나와 끝이 x에 놓인다. */
+  const finger = (n: number, x: number, y: number) => (
+    <g key={n}>
+      <line x1={x + 9} y1={y} x2={206} y2={y + 3} stroke="#7a5638" strokeWidth={25} strokeLinecap="round" />
+      <line x1={x + 9} y1={y} x2={206} y2={y + 3} stroke="#d9b48f" strokeWidth={22} strokeLinecap="round" />
+      <circle cx={x + 6} cy={y} r={9.5} fill="#f4ecd8" />
+      <text x={x + 6} y={y + 4} textAnchor="middle" fontSize={11} fontWeight={900} fill="#211a12">
+        {n}
+      </text>
+    </g>
+  );
+  return (
+    <Svg h={Math.ceil(panelHeight(crop))}>
+      <Panel
+        crop={crop}
+        over={(t) => (
+          <Pins
+            t={t}
+            items={[
+              [1, 46, 78],
+              [2, 46, 236],
+              [3, 316, 362],
+            ]}
+          />
+        )}
+      >
+        <rect x={14} y={0} width={332} height={452} rx={8} className="m-card" />
+        <NowStrip y={12} step={2} />
+        <rect
+          x={stage.x}
+          y={stage.y}
+          width={stage.w}
+          height={266}
+          rx={12}
+          fill="#1d1812"
+          stroke="#b7ac92"
+          strokeOpacity={0.32}
+        />
+        {/* 왼손 칸 */}
+        <rect x={84} y={stage.y + 1} width={58} height={154} fill="#0f0e0c" />
+        {strings.map((x, index) => (
+          <line
+            key={x}
+            x1={x}
+            y1={index === 0 ? 162 : stage.y + 1}
+            x2={x}
+            y2={stage.y + 155}
+            stroke={index === 0 ? '#ffd75e' : '#b7ac92'}
+            strokeWidth={index === 0 ? 3.4 : 1.6}
+          />
+        ))}
+        <line x1={96} y1={stage.y + 1} x2={96} y2={162} stroke="#b7ac92" strokeWidth={2} />
+        {finger(1, 92, 92)}
+        {finger(2, 92, 126)}
+        {finger(3, 92, 160)}
+        {finger(4, 124, 194)}
+        <path
+          d="M 200 80 q 32 2 38 34 q 7 40 -4 70 q -7 24 -34 26 z"
+          fill="#d9b48f"
+          stroke="#7a5638"
+          strokeWidth={1.6}
+          strokeLinejoin="round"
+        />
+        {(
+          [
+            ['1·2·3번', '누름', 122],
+            ['4번', '들림', 190],
+          ] as const
+        ).map(([fingers, state, y]) => (
+          <text key={fingers} x={320} y={y} textAnchor="end" fontSize={12.5} fontWeight={700} fill="#b7ac92">
+            {fingers}
+            <tspan x={320} dy={15} fill="#e6cb7e" fontWeight={800}>
+              {state}
+            </tspan>
+          </text>
+        ))}
+        <line x1={stage.x} y1={218} x2={stage.x + stage.w} y2={218} stroke="#b7ac92" strokeOpacity={0.32} />
+        {/* 활과 오른손 칸 */}
+        <path
+          d="M 246 220 h 44 q 6 26 -4 40 q 18 26 6 52 q -22 18 -48 0 q -12 -26 6 -52 q -10 -14 -4 -40 z"
+          fill="#9d4a15"
+        />
+        <rect x={259} y={220} width={18} height={54} fill="#0f0e0c" />
+        {[262, 266, 270, 274].map((x) => (
+          <line key={x} x1={x} y1={220} x2={x} y2={300} stroke="#e8dcc0" strokeWidth={1} />
+        ))}
+        <line x1={92} y1={284} x2={322} y2={274} stroke="#b3601a" strokeWidth={4} strokeLinecap="round" />
+        <circle cx={104} cy={282} r={15} fill="#d9b48f" />
+        <path
+          d="M 150 252 h -48 m 9 -8 l -10 8 l 10 8"
+          fill="none"
+          stroke="#e6cb7e"
+          strokeWidth={3}
+          strokeLinecap="round"
+        />
+        <text x={160} y={256.5} fontSize={12.5} fontWeight={800} fill="#e6cb7e">
+          내림활
+        </text>
+        {/* 보는 위치 */}
+        {(['왼손', '오른손', '양손', '전체'] as const).map((label, index) => (
+          <g key={label}>
+            <rect
+              x={[31, 94, 169, 232][index]}
+              y={340}
+              width={[55, 67, 55, 55][index]}
+              height={44}
+              rx={22}
+              className={label === '양손' ? 'm-active' : 'm-btn'}
+            />
+            <Txt x={[58.5, 127.5, 196.5, 259.5][index]} y={367} size={13.6} weight={800}>
+              {label}
+            </Txt>
+          </g>
+        ))}
+        <Transport y={394} playing />
+      </Panel>
+    </Svg>
+  );
+}
+
+/** 내림활과 올림활: 앱의 3D(첼로를 마주 본 시점)와 같은 방향으로 그린다. 오른손은 화면 왼쪽에 있다. */
+export function ScalesBow() {
+  const rows = [
+    { down: true, name: '내림활', from: 134, to: 44, lines: ['손이 줄에서 멀어져요.', '손잡이 쪽 → 활끝 쪽'] },
+    { down: false, name: '올림활', from: 44, to: 134, lines: ['손이 줄로 다가와요.', '활끝 쪽 → 손잡이 쪽'] },
+  ];
+  const rowH = 118;
+  return (
+    <Svg h={rows.length * rowH + 2}>
+      {rows.map((row, index) => {
+        const y = index * rowH;
+        const bow = (hand: number, faint: boolean) => (
+          <g opacity={faint ? 0.35 : 1}>
+            <line x1={hand} y1={y + 62} x2={hand + 132} y2={y + 62} strokeWidth={4} className="ln c-acc" />
+            <circle cx={hand} cy={y + 62} r={11} className="fl c-acc" />
+          </g>
+        );
+        return (
+          <g key={row.name}>
+            {index > 0 && <Ln x1={4} y1={y + 2} x2={FIG_W - 4} y2={y + 2} tone="dim" w={1} dash="2 5" />}
+            <BowMark x={6} y={y + 12} size={17} down={row.down} />
+            <Txt x={30} y={y + 26} size={14} anchor="start" weight={800}>
+              {row.name}
+            </Txt>
+            <Ln x1={166} y1={y + 34} x2={166} y2={y + 92} tone="ink" w={3} />
+            <Txt x={166} y={y + 107} size={11} tone="dim" weight={700}>
+              줄
+            </Txt>
+            {bow(row.from, true)}
+            {bow(row.to, false)}
+            <Arrow
+              x1={row.from + (row.down ? -4 : 4)}
+              y1={y + 86}
+              x2={row.to + (row.down ? 12 : -12)}
+              y2={y + 86}
+              tone="acc"
+            />
+            <Lines
+              x={FIG_W - 4}
+              y={y + 22}
+              lines={row.lines}
+              size={11.5}
+              lh={16}
+              anchor="end"
+              tone="dim"
+              weight={600}
+            />
+          </g>
+        );
+      })}
     </Svg>
   );
 }
@@ -564,66 +758,80 @@ export function ScalesIntervals() {
 }
 
 export function ScalesTempo() {
-  const sx = (s: number) => 14 + s * 32;
+  const slow = TEMPO.initial * SLOW_RATE;
   const rows = [
-    { bpm: TEMPO.min, name: '가장 느리게' },
-    { bpm: TEMPO.initial, name: '기본' },
-    { bpm: TEMPO.max, name: '가장 빠르게' },
+    { bpm: TEMPO.min, name: `템포 ${TEMPO.min} · 가장 느리게` },
+    { bpm: TEMPO.initial, name: `템포 ${TEMPO.initial} · 기본` },
+    { bpm: TEMPO.max, name: `템포 ${TEMPO.max} · 가장 빠르게` },
+    { bpm: slow, name: `느리게 ½ · 템포 ${slow}` },
   ];
-  const axisY = 22 + rows.length * 54;
-  const overlapY = axisY + 40;
-  const gap = sequenceGapMs(TEMPO.initial) / 1000;
+  const sx = (sec: number) => 6 + (sec * 308) / (SCALE_NOTES * noteSec(slow));
+  const axisY = 14 + rows.length * 48;
+  const loopY = axisY + 44;
   return (
-    <Svg h={overlapY + 130}>
-      {rows.map((row, ri) => {
-        const y = 22 + ri * 54;
-        const g = sequenceGapMs(row.bpm) / 1000;
+    <Svg h={loopY + 84}>
+      {rows.map(({ bpm, name }, row) => {
+        const y = 14 + row * 48;
         return (
-          <g key={row.bpm}>
-            <Txt x={4} y={y - 6} size={12.5} anchor="start" weight={800}>
-              {`템포 ${row.bpm} · ${row.name}`}
+          <g key={name}>
+            <Txt x={4} y={y + 2} size={12.5} anchor="start" weight={800}>
+              {name}
             </Txt>
-            <Txt x={FIG_W - 4} y={y - 6} size={11.5} anchor="end" tone="dim" weight={600}>
-              {`약 ${(g * 7).toFixed(1)}초`}
+            <Txt x={FIG_W - 4} y={y + 2} size={11.5} anchor="end" tone="dim" weight={600}>
+              {`여덟 음 약 ${Math.round(SCALE_NOTES * noteSec(bpm))}초`}
             </Txt>
-            <Ln x1={sx(0)} y1={y + 12} x2={sx(7.5)} y2={y + 12} tone="dim" w={1} />
-            {Array.from({ length: 8 }, (_, i) => (
-              <circle key={i} cx={sx(i * g)} cy={y + 12} r={5.5} className="m-gold" />
+            {Array.from({ length: SCALE_NOTES }, (_, i) => (
+              <rect
+                key={i}
+                x={sx(i * noteSec(bpm))}
+                y={y + 10}
+                width={sx(noteSec(bpm)) - sx(0) - 2}
+                height={15}
+                rx={4}
+                className={i % 2 === 0 ? 'm-gold' : 'm-active'}
+              />
             ))}
           </g>
         );
       })}
-      {[0, 2, 4, 6].map((s) => (
-        <g key={s}>
-          <Ln x1={sx(s)} y1={axisY - 4} x2={sx(s)} y2={axisY + 2} tone="dim" w={1} />
-          <Txt x={sx(s)} y={axisY + 15} size={11} tone="dim" weight={600}>
-            {`${s}초`}
+      {[0, 3, 6, 9, 12].map((sec) => (
+        <g key={sec}>
+          <Ln x1={sx(sec)} y1={axisY - 8} x2={sx(sec)} y2={axisY - 3} tone="dim" w={1} />
+          <Txt x={sx(sec) + (sec === 0 ? 4 : 0)} y={axisY + 10} size={11} tone="dim" weight={600}>
+            {`${sec}초`}
           </Txt>
         </g>
       ))}
-      <Ln x1={4} y1={overlapY - 10} x2={FIG_W - 4} y2={overlapY - 10} tone="dim" w={1} dash="2 5" />
-      <Txt x={4} y={overlapY + 8} size={12.5} anchor="start" weight={800}>
-        기본 템포에서 0.7초 뒤에 한 번 더 누르면
+      <Ln x1={4} y1={loopY - 22} x2={FIG_W - 4} y2={loopY - 22} tone="dim" w={1} dash="2 5" />
+      <Txt x={4} y={loopY} size={12.5} anchor="start" weight={800}>
+        멈춤과 이어 듣기
       </Txt>
-      <Ln x1={sx(0)} y1={overlapY + 34} x2={sx(7.5)} y2={overlapY + 34} tone="dim" w={1} />
-      <Ln x1={sx(0)} y1={overlapY + 60} x2={sx(7.5)} y2={overlapY + 60} tone="dim" w={1} />
-      <Txt x={FIG_W - 4} y={overlapY + 26} size={11} anchor="end" tone="dim" weight={600}>
-        처음 누른 연주
-      </Txt>
-      <Txt x={FIG_W - 4} y={overlapY + 52} size={11} anchor="end" tone="dim" weight={600}>
-        다시 누른 연주
-      </Txt>
-      {Array.from({ length: 8 }, (_, i) => (
-        <g key={i}>
-          <circle cx={sx(i * gap)} cy={overlapY + 34} r={5.5} className="m-gold" />
-          <circle cx={sx(0.7 + i * gap)} cy={overlapY + 60} r={5} fill="none" strokeWidth={2} className="ln c-acc" />
-        </g>
-      ))}
+      {Array.from({ length: SCALE_NOTES }, (_, i) => {
+        const rest = i < 3 ? 0 : 54;
+        return (
+          <rect
+            key={i}
+            x={6 + i * 32 + rest}
+            y={loopY + 14}
+            width={30}
+            height={15}
+            rx={4}
+            className={i % 2 === 0 ? 'm-gold' : 'm-active'}
+          />
+        );
+      })}
+      <circle cx={114} cy={loopY + 21.5} r={13} className="m-btn" />
+      <IcoC icon={Pause} cx={114} cy={loopY + 21.5} size={13} />
+      <circle cx={140} cy={loopY + 21.5} r={13} className="m-btn" />
+      <IcoC icon={Play} cx={140.5} cy={loopY + 21.5} size={13} />
       <Lines
         x={FIG_W / 2}
-        y={overlapY + 94}
-        lines={['멈추는 버튼이 없어서 두 연주가 겹쳐 들려요.', '끝날 때까지 기다렸다가 다시 눌러요.']}
-        size={11.5}
+        y={loopY + 52}
+        lines={[
+          '누르면 그 자리에서 멈추고, 다시 누르면 거기서부터 이어져요.',
+          `반복을 켜면 끝에서 ${REST_BEATS}박 쉬고 처음으로 돌아가요.`,
+        ]}
+        size={11}
         lh={16}
         tone="dim"
         weight={600}

@@ -12,6 +12,7 @@
  *   public/hands/overview/{string}.webp 전신 자세, 현마다 1장
  *   public/models/hands/cello-hands.glb  3D 모델 하나. 패키지의 GLB 84개를 첼로 1개 + 뼈대 달린 왼손 + 자세 84개로 다시 묶는다(scripts/hands/)
  *   scripts/hands/leftHandPoses.json   패키지의 source/ik_all.npz에서 옮긴 왼손 자세 84개(관절 각도)
+ *   scripts/hands/motionPoses.json     연주할 때 쓰는 자세. 이 명령이 만들지 않는다 — solveMotionPoses.py로 따로 푼다
  *   src/data/hands/manifest.json       경로 필드를 뺀 매니페스트 — 테스트·문서용, 앱 번들에는 들어가지 않는다
  *   src/data/hands/assetVersion.generated.ts  파일 내용 해시. 주소 뒤에 ?v=로 붙어 캐시를 갱신한다
  *
@@ -39,6 +40,7 @@ const MANIFEST_OUT = join(DATA_DIR, 'manifest.json');
 const VERSION_OUT = join(DATA_DIR, 'assetVersion.generated.ts');
 const MODEL_FILE = 'cello-hands.glb';
 const POSES_OUT = join(ROOT, 'scripts', 'hands', 'leftHandPoses.json');
+const MOTION_POSES = join(ROOT, 'scripts', 'hands', 'motionPoses.json');
 
 /** 이미지 종류별 WebP 설정. alpha(투명 배경)는 무손실에 가깝게 유지한다. */
 const WEBP = {
@@ -210,7 +212,8 @@ async function convertModels(glbDir, manifest) {
   if (await exists(solved)) await writeFile(POSES_OUT, posesSource(placements, await readNpz(solved)));
   const { poses: solutions } = await readJson(POSES_OUT);
 
-  const { bytes, source } = await buildHandModel({ files, placements, solutions, log: console.info });
+  const motion = await readJson(MOTION_POSES);
+  const { bytes, source } = await buildHandModel({ files, placements, solutions, motion, log: console.info });
   const target = join(PUBLIC_MODELS, MODEL_FILE);
   await mkdir(PUBLIC_MODELS, { recursive: true });
   await writeFile(target, bytes);

@@ -44,17 +44,6 @@
   grid-area: stage;
 }
 
-.hand-stage,
-.hand-3d-stage {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid rgba(230, 203, 126, 0.2);
-  border-radius: 12px;
-  background:
-    radial-gradient(80% 70% at 50% 40%, rgba(201, 162, 75, 0.14), transparent 75%),
-    color-mix(in srgb, var(--panel2) 80%, black);
-}
-
 .hand-stage-left {
   aspect-ratio: 1 / 1;
 }
@@ -84,66 +73,15 @@
   object-fit: contain;
 }
 
-.hand-image-error,
-.hand-3d-status {
+.hand-image-error {
+  display: grid;
+  place-items: center;
+  height: 100%;
   margin: 0;
   padding: 20px 12px;
   color: var(--dim);
   font-size: 0.88rem;
   text-align: center;
-}
-
-.hand-image-error {
-  display: grid;
-  place-items: center;
-  height: 100%;
-}
-
-.hand-3d {
-  display: grid;
-  gap: 10px;
-}
-
-.hand-3d-stage {
-  aspect-ratio: 1 / 1;
-}
-
-.hand-3d-canvas {
-  position: absolute;
-  inset: 0;
-  touch-action: none;
-  cursor: grab;
-}
-
-.hand-3d-canvas:active {
-  cursor: grabbing;
-}
-
-.hand-3d-stage .hand-3d-status {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-}
-
-.hand-3d-hint {
-  position: absolute;
-  bottom: 10px;
-  left: 50%;
-  margin: 0;
-  padding: 4px 12px;
-  border-radius: 999px;
-  color: #f4ecd8;
-  background: rgba(0, 0, 0, 0.6);
-  font-size: 0.78rem;
-  white-space: nowrap;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.hand-3d-tools {
-  display: grid;
-  gap: 8px;
 }
 
 .hand-info {
@@ -209,60 +147,7 @@
   font-weight: 700;
 }
 
-.chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.chip,
-.toggle-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid color-mix(in srgb, var(--brass) 55%, transparent);
-  border-radius: 999px;
-  color: var(--ivory);
-  background: color-mix(in srgb, var(--panel2) 88%, transparent);
-  font-size: 0.85rem;
-  font-weight: 800;
-}
-
-.chip:disabled,
-.toggle-chip:has(input:disabled) {
-  opacity: 0.5;
-}
-
-.chip[aria-pressed='true'] {
-  border-color: var(--brass-l);
-  background: color-mix(in srgb, var(--brass) 30%, var(--panel2));
-}
-
-.chip-accent {
-  margin-left: auto;
-  color: var(--brass-l);
-}
-
-.chip-tag {
-  padding: 1px 7px;
-  border-radius: 999px;
-  color: #21170e;
-  background: var(--brass-l);
-  font-size: 0.68rem;
-  font-weight: 800;
-}
-
-.toggle-chip input {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--brass);
-}
-
-:root[data-theme='light'] .hand-title,
-:root[data-theme='light'] .chip-accent {
+:root[data-theme='light'] .hand-title {
   color: var(--brass-d);
 }
 

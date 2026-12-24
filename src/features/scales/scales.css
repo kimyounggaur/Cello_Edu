@@ -1,0 +1,130 @@
+/*
+ * 음계 탭. main.tsx가 tokens.css를 나중에 불러오므로, 겹치는 규칙은 .scales-page 접두로 우선순위를 높인다.
+ */
+
+.player-card {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid rgba(230, 203, 126, 0.22);
+  border-radius: 8px;
+  background: rgba(34, 28, 22, 0.82);
+  scroll-margin-top: 72px; /* 위에 붙어 있는 막대에 가리지 않게 */
+}
+
+/* 지금 켜는 음: [계이름 | 자리·활 | 몇 번째] */
+.now-playing {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+
+.now-playing p {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.now-name {
+  min-width: 2.2ch;
+  color: var(--brass-l);
+  font-size: 2.6rem;
+  line-height: 1;
+  text-align: center;
+}
+
+.now-place {
+  font-weight: 800;
+}
+
+.now-bow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--dim);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.now-count {
+  align-self: start;
+  color: var(--dim);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.transport {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.transport .primary-button {
+  padding: 0 10px;
+}
+
+.player-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+  color: var(--dim);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.player-note p {
+  margin: 0;
+}
+
+:root[data-theme='light'] .now-name {
+  color: var(--brass-d);
+}
+
+/* 아주 좁은 화면(340px 이하): 위 막대가 두 줄이 되고, 재생 버튼 글자가 두 줄로 꺾이지 않게 단추를 줄인다. */
+@media (max-width: 340px) {
+  .player-card {
+    scroll-margin-top: 100px;
+  }
+
+  .transport {
+    gap: 6px;
+  }
+
+  .transport .icon-button {
+    width: 44px;
+    min-height: 44px;
+  }
+
+  .transport .primary-button {
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 4px;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 760px) {
+  .scales-page {
+    grid-template-columns: minmax(0, 1.1fr) minmax(344px, 0.9fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      'head head'
+      'control control'
+      'player board'
+      'steps board';
+  }
+
+  .scales-page .player-card {
+    grid-area: player;
+  }
+
+  .scales-page .scale-steps {
+    grid-area: steps;
+  }
+
+  .scales-page .fingerboard-wrap {
+    grid-area: board;
+  }
+}

@@ -1,5 +1,5 @@
 import { CHAPTER_META } from '../chapters';
-import { OFFLINE, TEMPO, sequenceTotalSec } from '../figures/appFacts';
+import { OFFLINE, TEMPO, scaleTotalSec } from '../figures/appFacts';
 import { HAND_3D_DOWNLOAD_MB } from '../../../lib/hands';
 import type { ChapterBody } from './types';
 
@@ -34,7 +34,7 @@ export const HELP: ChapterBody[] = [
         t: 'note',
         kind: 'tip',
         title: '재생이나 전체 듣기만 조용하다면',
-        text: '미니 막대의 **재생**은 음을 하나 고른 뒤에야 눌려요. 음계 탭의 **전체 듣기**는 무음일 때 아무 안내 없이 조용하니, 소리/무음부터 확인해요.',
+        text: '미니 막대의 **재생**은 음을 하나 고른 뒤에야 눌려요. 음계 탭의 **전체 듣기**가 화면만 움직이고 조용하면, 재생 버튼 아래에 나오는 안내를 읽어 봐요. 무음이면 미니 막대의 **무음**을 눌러 켜요.',
       },
       { t: 'sec', title: '손 모양 그림이나 3D가 안 떠요' },
       { t: 'fig', id: 'trouble-images' },
@@ -49,7 +49,7 @@ export const HELP: ChapterBody[] = [
           ],
           [
             '“3D 보기를 불러오지 못했어요…” 또는 “3D 모델을 불러오지 못했어요…”',
-            '연결을 확인하고 **3D로 보기** 버튼을 다시 눌러요. 그림으로 보기는 그대로 쓸 수 있어요.',
+            '연결을 확인하고 **3D로 보기** 버튼을 다시 눌러요. 그림으로 보기와 음계 탭의 소리·지판 표시는 그대로 쓸 수 있어요.',
           ],
           [
             '“이 기기(브라우저)에서는 3D 보기를 쓸 수 없어요. 그림으로 보여 드릴게요.”',
@@ -158,7 +158,7 @@ export const HELP: ChapterBody[] = [
           '**손 모양 보기 (2–4분)** — 동그라미 하나를 눌러 [[ch:sheet|시트]]를 열고, [[ch:hands|손 모양 그림]]에서 누르는 손가락과 떠 있는 손가락을 확인해요.',
           '**음 찾기 (4–6분)** — [[ch:finder|찾기 탭]]에서 계이름 하나를 정하고, 지판 어디에 있는지 함께 찾아요. 같은 소리가 나는 다른 자리도 볼 수 있어요.',
           '**연습 탭 해 보기 (6–8분)** — [[ch:practice|연습 탭]]의 문제를 읽고 눌러 봐요. 지금은 “맞았어요” 판정과 점수가 나오지 않으니, 안내 문구를 함께 읽는 용도로 써요.',
-          '**음계 따라 하기 (8–10분)** — [[ch:scales|음계 탭]]에서 다장조 **전체 듣기**를 듣고, 단계 칸을 한 음씩 짚으며 자기 악기로 따라 해요. 템포는 낮게 시작해요.',
+          '**음계 따라 하기 (8–10분)** — [[ch:scales|음계 탭]]에서 다장조 **전체 듣기**를 양손 3D와 함께 보고, **다음 음**으로 한 음씩 멈춰 가며 자기 악기로 따라 해요. 익숙해지면 **느리게 ½**와 **반복**을 켜고 함께 켜요.',
         ],
       },
       {
@@ -170,8 +170,8 @@ export const HELP: ChapterBody[] = [
       {
         t: 'note',
         kind: 'tip',
-        title: '전체 듣기는 멈출 수 없어요',
-        text: `음계 탭의 전체 듣기는 끝날 때까지 기다려야 해요. 기본 템포(${TEMPO.initial})에서 ${sequenceTotalSec(TEMPO.initial)}초쯤 걸려요. 두 번 연달아 누르면 소리가 겹치니, 끝난 뒤에 다시 눌러요.`,
+        title: '설명할 때는 멈춰 두세요',
+        text: `음계 탭의 전체 듣기는 기본 템포(${TEMPO.initial})에서 ${scaleTotalSec(TEMPO.initial)}초쯤이면 끝나요. **일시정지**로 원하는 음에서 멈추면 큰 계이름과 손 모양이 그대로 남아서, 화면을 보며 설명하기 좋아요. 여러 번 따라 켤 때는 **반복**을 켜 두세요.`,
       },
       { t: 'sec', title: '수업 전에 확인할 것' },
       { t: 'fig', id: 'teach-prep' },

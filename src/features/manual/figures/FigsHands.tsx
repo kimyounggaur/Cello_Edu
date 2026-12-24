@@ -303,7 +303,7 @@ export function V3dCameras() {
   const frames = [
     { n: 1, frame: { x: 22, y: 20, w: 84, h: 84 }, dash: false },
     { n: 2, frame: { x: 148, y: 84, w: 90, h: 56 }, dash: false },
-    { n: 3, frame: { x: 6, y: 6, w: 232, h: 150 }, dash: true },
+    { n: 4, frame: { x: 6, y: 6, w: 232, h: 150 }, dash: true },
   ];
   return (
     <Svg h={236}>
@@ -334,20 +334,23 @@ export function V3dCameras() {
       ))}
       <Num x={22} y={20} n={1} />
       <Num x={148} y={84} n={2} />
-      <Num x={238} y={6} n={3} />
-      <Legend x={252} y={30} n={1} size={12}>
+      <Num x={238} y={6} n={4} />
+      <Legend x={252} y={26} n={1} size={12}>
         왼손
       </Legend>
-      <Legend x={252} y={62} n={2} size={12}>
+      <Legend x={252} y={56} n={2} size={12}>
         오른손
       </Legend>
-      <Legend x={252} y={94} n={3} size={12}>
+      <Legend x={252} y={86} n={3} size={12}>
+        양손
+      </Legend>
+      <Legend x={252} y={116} n={4} size={12}>
         전체
       </Legend>
       <Lines
         x={12}
         y={188}
-        lines={['보는 위치 칩을 누르면 카메라가', '왼손·오른손(활)·전체 중 한 곳으로 옮겨 가요.']}
+        lines={['칩을 누르면 카메라가 그 부분으로 옮겨 가요.', '양손은 1과 2를 위아래로 함께 보여 줘요.']}
         size={12}
         lh={17}
         anchor="start"
@@ -355,6 +358,47 @@ export function V3dCameras() {
         weight={600}
       />
     </Svg>
+  );
+}
+
+export function V3dPlay() {
+  /** 그림 칸 안에 줄과 손가락과 활을 그린다. lifted: 손가락이 줄에서 떨어진 정도, bow: 활이 지나간 정도(0~1, 없으면 그리지 않는다) */
+  const scene = (x: number, y: number, lifted: number, bow?: number) => (
+    <Stage x={x} y={y}>
+      <line x1={x + 38} y1={y + 4} x2={x + 38} y2={y + 66} stroke="#b7ac92" strokeWidth={2} />
+      {bow !== undefined && <line x1={x + 38} y1={y + 24} x2={x + 38} y2={y + 66} stroke="#ffd75e" strokeWidth={3} />}
+      <line
+        x1={x + 47 + lifted}
+        y1={y + 24}
+        x2={x + 78 + lifted * 0.5}
+        y2={y + 24 - lifted * 0.4}
+        stroke="#d9b48f"
+        strokeWidth={13}
+        strokeLinecap="round"
+      />
+      {bow !== undefined && (
+        <g>
+          <line
+            x1={x + 34 - bow * 22}
+            y1={y + 54}
+            x2={x + 104 - bow * 22}
+            y2={y + 54}
+            className="ln c-acc"
+            strokeWidth={3}
+          />
+          <circle cx={x + 32 - bow * 22} cy={y + 54} r={6} fill="#d9b48f" />
+        </g>
+      )}
+    </Stage>
+  );
+  return (
+    <StepRows
+      rows={[
+        { title: '손가락이 내려와 줄을 눌러요', art: (x, y) => scene(x, y, 16) },
+        { title: '소리와 함께 활을 한 번 그어요', art: (x, y) => scene(x, y, 0, 0.2) },
+        { title: '마지막 모습으로 멈춰 있어요', art: (x, y) => scene(x, y, 0, 1) },
+      ]}
+    />
   );
 }
 

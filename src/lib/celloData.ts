@@ -292,6 +292,9 @@ export function noteInfoAt(
   return placementToNoteInfo(placement, opts);
 }
 
+/** 지판의 자리 하나(현 + 반음)를 가리키는 이름. 마커의 id다. */
+export const markerId = (stringId: StringId, semitone: number) => `${stringId}-${semitone}`;
+
 export function fingerboardMarkers(
   opts: {
     maxSemitone?: number;
@@ -315,7 +318,7 @@ export function fingerboardMarkers(
       const y = top + (bottom - top) * (semitone / maxSemitone);
       const info = noteInfoAt(string.id, semitone, opts);
       return {
-        id: `${string.id}-${semitone}`,
+        id: markerId(string.id, semitone),
         stringId: string.id,
         semitone,
         x,

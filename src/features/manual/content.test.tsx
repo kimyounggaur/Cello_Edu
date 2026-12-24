@@ -213,7 +213,8 @@ describe('번들', () => {
     for (const name of names) {
       // 주석에 이름이 나올 수는 있으니, 실제로 가져오는 곳(from '…')만 본다.
       const imported = [...sources[name].matchAll(/from\s+['"]([^'"]+)['"]/g)].map((match) => match[1]);
-      for (const specifier of imported) expect(specifier, name).not.toMatch(/^three|handScene|HandViewer3D/);
+      for (const specifier of imported)
+        expect(specifier, name).not.toMatch(/^three|handScene|HandViewer3D|ScaleStage|screens3D|lazy3D/);
     }
   });
 });

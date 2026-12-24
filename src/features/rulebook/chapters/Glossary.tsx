@@ -4,6 +4,7 @@ import { type ChapterId, chapterIndex } from '../chapters';
 import { Sec } from '../parts';
 import {
   BackExtensionIcon,
+  BowMarksIcon,
   BridgeIcon,
   ClosedHandIcon,
   EnharmonicIcon,
@@ -76,6 +77,12 @@ const INSTRUMENT_TERMS: TermItem[] = [
     icon: <FingerNumbersIcon />,
     chapter: 'fingers',
     text: '왼손 검지 1 · 중지 2 · 약지 3 · 새끼 4예요. 엄지는 지판 뒤를 받쳐서 번호가 없어요.',
+  },
+  {
+    name: '내림활 · 올림활',
+    icon: <BowMarksIcon />,
+    chapter: 'strings',
+    text: '손잡이 쪽에서 활끝 쪽으로 그으면 내림활(⊓), 활끝에서 손잡이 쪽으로 그으면 올림활(V)이에요. 악보에서도 이 기호로 적어요.',
   },
 ];
 

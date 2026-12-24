@@ -1,5 +1,7 @@
 import type { LabelSystem } from '../../../lib/celloData';
 
+export { REST_BEATS, SLOW_RATE } from '../../performance/player';
+
 /**
  * 삽화와 본문이 앱 소스에서 가져다 쓰는 숫자 모음.
  *
@@ -8,14 +10,13 @@ import type { LabelSystem } from '../../../lib/celloData';
  * 그때 이 파일과 매뉴얼 본문을 함께 고친다.
  */
 
-/** src/lib/audio.ts — 한 음을 내는 방식 */
+/** src/lib/audio.ts playFreq — 동그라미를 눌렀을 때 한 음을 내는 방식 */
 export const TONE = {
   wave: 'triangle',
   lowpassHz: 1200,
   attackSec: 0.03,
   decaySec: 0.18,
   durationSec: 0.62,
-  scaleDurationSec: 0.5,
   peakGain: 0.42,
   holdGain: 0.2,
   referenceHz: 440,
@@ -31,24 +32,17 @@ export const HAPTICS = {
   wrong: [30, 40, 30],
 } as const;
 
-/** src/lib/audio.ts playSequence — 전체 듣기의 음 사이 간격 */
-export const SEQUENCE_GAP = { minMs: 220, ratio: 0.85 } as const;
-
 /** 템포(분당 박 수) 값. 슬라이더 범위는 src/features/scales/ScalesPage.tsx, 처음 값은 src/store/useSettings.ts */
 export const TEMPO = { min: 48, max: 132, initial: 76 } as const;
-
-/** playSequence가 음과 음 사이에 기다리는 시간(밀리초). audio.ts와 같은 식이다. */
-export const sequenceGapMs = (bpm: number) =>
-  Math.max(SEQUENCE_GAP.minMs, Math.round((60_000 / bpm) * SEQUENCE_GAP.ratio));
 
 /** 음계 한 옥타브의 음 개수 */
 export const SCALE_NOTES = 8;
 
-/** 전체 듣기에서 첫 음이 시작된 뒤 마지막 음이 시작되기까지 걸리는 시간(초) */
-export const sequenceSpanSec = (bpm: number) => ((SCALE_NOTES - 1) * sequenceGapMs(bpm)) / 1000;
+/** 전체 듣기에서 음 하나가 이어지는 시간(초). 한 박에 한 음씩 켠다(src/features/performance/player.ts). */
+export const noteSec = (bpm: number) => 60 / bpm;
 
-/** 마지막 음이 울리는 것까지 들었을 때 전체 듣기가 걸리는 시간(초, 반올림) */
-export const sequenceTotalSec = (bpm: number) => Math.round(sequenceSpanSec(bpm) + TONE.scaleDurationSec);
+/** 여덟 음을 다 듣는 데 걸리는 시간(초, 반올림) */
+export const scaleTotalSec = (bpm: number) => Math.round(SCALE_NOTES * noteSec(bpm));
 
 /** public/sw.js — 오프라인에 남기는 손 모양 그림의 개수 상한과, 저장된 화면으로 넘어가기까지 기다리는 시간 */
 export const OFFLINE = { handImages: 240, networkTimeoutSec: 4 } as const;

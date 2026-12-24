@@ -85,7 +85,7 @@ export const CHAPTER_META: readonly ChapterMeta[] = [
     title: '3D로 돌려 보기',
     lead: '손 모양을 3D로 불러와 끌어서 돌려 보고, 3D가 안 될 때의 대체 화면도 알아봐요.',
     tryIt: { label: '지판에서 3D 보기', tab: 'fingerboard' },
-    keywords: '3D 삼차원 회전 돌리기 확대 핀치 카메라 WebGL 모델 활',
+    keywords: '3D 삼차원 회전 돌리기 확대 핀치 카메라 WebGL 모델 활 양손 연주 보기 움직임',
   },
   {
     id: 'finder',
@@ -104,9 +104,10 @@ export const CHAPTER_META: readonly ChapterMeta[] = [
   {
     id: 'scales',
     title: '음계 탭',
-    lead: '다장조·사장조·라장조 1옥타브를 따라 연주하고 템포도 맞춰요.',
+    lead: '다장조·사장조·라장조 1옥타브를 듣고, 두 손이 켜는 모습을 보며 따라 연주해요.',
     tryIt: { label: '음계 탭 열기', tab: 'scales' },
-    keywords: '음계 장조 스케일 템포 BPM 전체 듣기 다장조 사장조 라장조',
+    keywords:
+      '음계 장조 스케일 템포 BPM 전체 듣기 일시정지 이어 듣기 느리게 반복 한 음씩 양손 3D 내림활 올림활 활 방향 다장조 사장조 라장조',
   },
   {
     id: 'more',
