@@ -122,7 +122,7 @@ describe('글', () => {
   test('3D 화면 설명의 카메라 이름이 앱의 3D 화면과 같다', () => {
     const block = viewsSource.slice(viewsSource.indexOf('export const HAND_CAMERAS'));
     const labels = [...block.slice(0, 300).matchAll(/label: '([^']+)'/g)].map((match) => match[1]);
-    expect(labels).toEqual(['왼손', '오른손', '양손', '전체']);
+    expect(labels).toEqual(['왼손', '오른손', '양손', '전체', '내 눈']);
     const html = renderToStaticMarkup(<Viewer3DControls />);
     for (const label of labels) expect(html).toContain(`>${label}<`);
   });

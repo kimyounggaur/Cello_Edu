@@ -5,7 +5,7 @@
  * 화면은 "지금 들리는 소리"의 박(소리 시계 − 출력 지연)을 읽는다. 손이 스스로 시간을 세는 곳은 없다.
  */
 import type { PlannedNote } from './score';
-import { type Cue, type HandsState, handsAt } from './timeline';
+import { type Cue, type HandsState, handsAt, reachSeconds } from './timeline';
 
 /** 반복할 때 마지막 음 뒤에 쉬는 박. 두 손이 처음 자리로 돌아간다. */
 export const REST_BEATS = 1;
@@ -50,14 +50,18 @@ export interface Pose {
   state: HandsState;
   epoch: number;
   smooth: boolean;
+  /**
+   * 첫 소리가 나기 전에만 있다. 두 손은 보이던 자리에서 출발해 total초 뒤에 goal(첫 소리가 나는 순간의 두 손)이 된다.
+   * passed는 출발한 뒤 흐른 시간. 느리게 보면 이 시간도 천천히 흐른다.
+   */
+  reach?: { goal: HandsState; passed: number; total: number };
 }
 
-/** 한 번의 재생: first번 음부터, 하나만(single) 또는 끝까지 */
+/** 한 번의 재생: first번 음부터, 하나만(single) 또는 끝까지. start는 손이 움직이기 시작하는 박 */
 interface Take {
+  start: number;
   first: number;
   single: boolean;
-  /** 바로 앞에 보이던 음. 손이 거기서부터 움직이기 시작한다. */
-  before?: Cue;
 }
 
 const wallClock = { now: () => performance.now() / 1000, latency: () => 0 };
@@ -74,7 +78,7 @@ export class Player {
   private loop = false;
 
   private view = IDLE;
-  private take: Take = { first: 0, single: false };
+  private take: Take = { start: 0, first: 0, single: false };
   private beat = -1;
   private cycles = 1; // 몇 바퀴째까지 연주하는지
   private anchor = { beat: 0, time: 0 };
@@ -122,7 +126,7 @@ export class Player {
   /** 처음 자세로. 소리는 나지 않는다. */
   reset = () => {
     this.halt();
-    this.take = { first: 0, single: false };
+    this.take = { start: 0, first: 0, single: false };
     this.beat = -1;
     this.epoch += 1;
     this.update('idle');
@@ -136,7 +140,7 @@ export class Player {
 
   /**
    * 두 손을 어떻게 보여 줄지.
-   * @param lead 소리보다 손이 먼저 준비하는 시간(초). 3D가 없으면 0으로 두어 누르자마자 소리가 난다.
+   * @param lead 소리보다 손이 먼저 준비하는 시간(초). 손이 멀리 가야 하면 더 기다린다. 3D가 없으면 0으로 두어 누르자마자 소리가 난다.
    * @param reduce 모션 줄이기
    */
   setHands({ lead, reduce }: { lead: number; reduce: boolean }) {
@@ -183,9 +187,14 @@ export class Player {
    * epoch는 자세가 이어지지 않고 건너뛸 때마다 커진다. 3D는 이 숫자가 바뀌면 지금 모습에서 새 모습으로 이어 붙인다(smooth일 때).
    */
   hands(): Pose {
-    const cues = this.view.status === 'idle' ? [this.cueOf(0)] : this.cuesNear(this.beat);
-    const state = handsAt(cues, this.beat, 60 / this.bpm, this.reduce);
-    return { state, epoch: this.epoch, smooth: !this.reduce };
+    const idle = this.view.status === 'idle';
+    const cues = idle ? [this.cueOf(0)] : this.cuesNear(this.beat);
+    const seconds = 60 / this.bpm;
+    const pose = { state: handsAt(cues, this.beat, seconds, this.reduce), epoch: this.epoch, smooth: !this.reduce };
+    const { start, first } = this.take;
+    if (idle || this.reduce || this.beat >= first || start >= first) return pose;
+    const goal = handsAt(cues, first, seconds);
+    return { ...pose, reach: { goal, passed: (this.beat - start) * seconds, total: (first - start) * seconds } };
   }
 
   /** 화면에 보일 값(view)이 바뀔 때마다 */
@@ -203,10 +212,10 @@ export class Player {
   // ── 재생 ──────────────────────────────────────────────
 
   private begin(first: number, single: boolean) {
-    const lead = (this.lead * this.bpm) / 60;
-    const start = first - lead;
-    const shown = this.view.status === 'idle' ? undefined : this.plan[this.view.index];
-    this.take = { first, single, before: shown && { note: shown, start: start - 1, end: start } };
+    const reach = reachSeconds(this.hands().state.bow, this.plan[first], 60 / this.bpm);
+    const lead = this.lead > 0 && !this.reduce ? Math.max(this.lead, reach) : this.lead;
+    const start = first - (lead * this.bpm) / 60;
+    this.take = { start, first, single };
     this.epoch += 1;
     void this.run(start);
   }
@@ -312,7 +321,7 @@ export class Player {
   }
   /** 이번 재생의 order번째 음(0부터). 재생할 음이 더 없으면 undefined. */
   private cueAt(order: number): Cue | undefined {
-    if (order < 0) return order === -1 ? this.take.before : undefined;
+    if (order < 0) return undefined;
     if (this.take.single && order > 0) return undefined;
     const count = this.take.first + order;
     return count < this.cycles * this.plan.length ? this.cueOf(count) : undefined;

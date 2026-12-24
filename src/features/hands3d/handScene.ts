@@ -1,10 +1,10 @@
 /**
- * 손 모양 3D 장면(three.js). 3D를 눌렀을 때에만 이 파일(과 three.js)이 따로 내려온다.
+ * 두 손의 3D 장면(three.js). 3D를 눌렀을 때에만 이 파일(과 three.js)이 따로 내려온다.
  *
- * 모델 파일은 하나이고 운지 84개와 연주 자세가 모두 들어 있다. 한 번 받으면 자세는 handRig.ts가 그 자리에서 바꾼다.
+ * 모델 파일은 하나이고 첼로와 공용 손(피부 사진 포함)이 들어 있다. 한 번 받으면 자세는 handRig.ts가 그 자리에서 바꾼다.
  * 모델(GLB)의 약속은 handRig.test.ts가 확인한다:
- *  - 노드 `LeftHand`(뼈대)·`RightHand`·`Bow`(둘 다 `BowRig` 아래), 카메라 `Cam_LeftHand`·`Cam_RightHand`·`Cam_Overview`(정사각 비율)
- *  - 현마다 `String_X`(너트~손가락) + `String_X_Sounding`(손가락~브릿지) + `String_X_After`
+ *  - 노드 `MasterHand_R`(공용 손 하나. 왼손은 뒤집어 쓴다)와 그 extras의 보정 모양 규칙(drivers)
+ *  - 현마다 `String_X`(너트~손가락) + `String_X_Sounding`(손가락~브릿지) + `String_X_After`와, 현이 꺾이는 점들
  *  - meshopt 압축(필수) → GLTFLoader에 MeshoptDecoder가 꼭 필요하다.
  *  엄격한 CSP 때문에 손이 하얗게만 보이면 GLTFLoader 대신 TextureLoader로 텍스처를 읽도록 바꾼다(docs/hands-assets.md).
  */
@@ -12,44 +12,48 @@ import {
   ACESFilmicToneMapping,
   type Material,
   type Mesh,
+  type MeshStandardMaterial,
   type Object3D,
-  PMREMGenerator,
+  PCFShadowMap,
   PerspectiveCamera,
   Scene,
   type SkinnedMesh,
-  Vector3,
+  type Vector3,
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Pose } from '../performance/player';
 import type { PlannedNote } from '../performance/score';
-import { glide, handsAt } from '../performance/timeline';
-import { createHandRig } from './handRig';
+import { paintBow } from './bowModel';
+import { type HandRig, type SleeveReach, createHandRig } from './handRig';
+import { type LabelPane, createLabels } from './labels';
+import { parseGrip } from './leftHand';
+import { lightStage } from './light';
+import { createQuality } from './quality';
+import { type Shade, wearSkin } from './skin';
 import {
+  type Anchor,
+  FIXED,
   type HandCameraName,
-  MODEL_CAMERAS,
   type SingleView,
   type View,
-  bowView,
+  carryView,
   fovFor,
-  leftHandBall,
-  leftHandPoints,
-  leftHandView,
-  modelView,
+  positionAnchor,
   splitPanes,
+  viewOf,
 } from './views';
 
 export interface HandScene {
   /**
    * 보여 줄 음들을 바꾼다. 모델을 다시 받지 않는다.
    * 음 상세(still)에서는 그 운지의 정지 자세로 바뀌고, 돌려 보던 각도와 거리는 그대로 둔 채 손이 옮겨 간 만큼 시점이 따라간다.
-   * 음계(play)에서는 그 음들을 켜는 두 손이 모두 들어오게 시점을 새로 맞춘다. 자세는 재생기가 다음에 부르는 perform이 바꾼다.
+   * 음계(play)에서는 시점만 맞춘다. 자세는 재생기가 다음에 부르는 perform이 바꾼다.
    */
   setPlan: (plan: PlannedNote[]) => void;
-  /** 연주 중의 한 순간을 그린다. 자세가 건너뛰었으면(epoch가 바뀌면) 지금 모습에서 잠깐 사이에 이어 붙인다. */
+  /** 연주 중의 한 순간을 그린다. 자세가 건너뛰었으면(epoch가 바뀌면) 지금 모습에서 이어 간다. */
   perform: (pose: Pose) => void;
   /** 보는 위치를 바꾼다. 같은 위치를 다시 고르면 처음 각도로 돌아간다. */
   setCamera: (name: HandCameraName) => void;
@@ -60,10 +64,19 @@ export interface HandScene {
   dispose: () => void;
 }
 
-const MAX_PIXEL_RATIO = 2;
-const MIN_PIXEL_RATIO = 0.75;
-/** 건너뛴 자세를 이어 붙이는 시간(ms) */
-const SETTLE_MS = 240;
+/**
+ * 시점마다 두 소매를 어디까지 보여 줄지(0 팔꿈치 앞 ~ 1 어깨). 왼손을 가까이 볼 때는 소매가 화면을 가리지 않게,
+ * 연주자의 눈에서는 어깨가 눈앞을 막지 않게 팔꿈치 앞에서 흐려진다.
+ */
+const SLEEVES: Record<HandCameraName, SleeveReach> = {
+  left: { left: 0.3, right: 1 },
+  right: { left: 0.3, right: 1 },
+  both: { left: 0.3, right: 1 },
+  overview: { left: 1, right: 1 },
+  eye: { left: 0, right: 0 },
+};
+/** 손가락 번호와 현의 이름을 적는 시점 */
+const LABELLED: HandCameraName[] = ['left', 'both', 'eye'];
 
 function disposeMaterial(material: Material) {
   for (const value of Object.values(material)) {
@@ -83,14 +96,32 @@ function disposeObject(root: Object3D) {
   });
 }
 
+/** 두 손에 피부를 입힌다. 자세가 바뀔 때마다 부를 함수들을 돌려준다. */
+function dressHands({ left, right, bow }: HandRig, anisotropy: number) {
+  const { map, normalMap } = left.bones.mesh.material as MeshStandardMaterial;
+  for (const photo of [map, normalMap]) if (photo) photo.anisotropy = anisotropy;
+  const at = (x: number, y: number, z: number) => (out: Vector3) => out.set(x, y, z);
+  const onBow = (x: number, y: number) => (out: Vector3) => out.set(x, y, 0).applyMatrix4(bow.matrixWorld);
+  // 왼손은 목이, 오른손은 활대와 프로그가 그늘을 드리운다. 두 손의 셰이더가 같아지도록 개수를 맞춘다(먼 곳의 것은 닿지 않는다).
+  const neck: Shade[] = [
+    [at(0, 0.04, -0.019), at(0, -0.33, -0.019), 15.5, 17],
+    [at(0, 4, 0), at(0, 4.01, 0), 1, 1],
+  ];
+  const held: Shade[] = [
+    [onBow(-0.015, 0.026), onBow(0.19, 0.023), 5.6, 5.4],
+    [onBow(0.02, 0.009), onBow(0.06, 0.009), 8, 8],
+  ];
+  return [wearSkin(left.bones, neck), wearSkin(right.bones, held)];
+}
+
 export interface CreateHandSceneOptions {
   container: HTMLElement;
   modelUrl: string;
   /** 보여 줄 음들. 처음에는 첫 음의 정지 자세다. */
   plan: PlannedNote[];
   /**
-   * still: 음 상세의 3D 보기. 왼손·오른손 시점이 손 모양 그림과 같은 구도다.
-   * play: 음계의 무대. 왼손·오른손 시점도 연주하는 손이 오가는 범위에 맞춘다.
+   * still: 음 상세의 3D 보기. 오른손 시점은 활 잡은 손을 가까이 보여 준다.
+   * play: 음계의 무대. 오른손 시점은 활을 긋는 동안 손이 오가는 범위를 모두 보여 준다.
    */
   framing: 'still' | 'play';
   /** WebGL 컨텍스트를 잃었을 때(메모리 부족 등) 알려 준다. */
@@ -107,11 +138,13 @@ export async function createHandScene(options: CreateHandSceneOptions): Promise<
   const { container, modelUrl, framing, onContextLost, signal } = options;
 
   // 1) WebGL 확인 — 불가능하면 여기서 바로 던져 그림으로 물러나게 한다(모델을 받지 않는다).
-  const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
+  const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1;
+  renderer.toneMappingExposure = 1.02;
   renderer.setClearAlpha(0);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false; // 자세가 바뀔 때만 다시 그린다(시점만 돌릴 때는 그대로다)
   const canvas = renderer.domElement;
   canvas.style.display = 'block';
   canvas.style.width = '100%';
@@ -119,33 +152,24 @@ export async function createHandScene(options: CreateHandSceneOptions): Promise<
   container.appendChild(canvas);
 
   const scene = new Scene();
-  const camera = new PerspectiveCamera(35, 1, 0.01, 20);
-  const paneCameras = [new PerspectiveCamera(35, 1, 0.01, 20), new PerspectiveCamera(35, 1, 0.01, 20)];
-  const pmrem = new PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  const environment = pmrem.fromScene(room, 0.04);
-  room.dispose();
-  pmrem.dispose();
-  scene.environment = environment.texture;
-
-  const controls = new OrbitControls(camera, canvas);
-  controls.enableDamping = false; // 가만히 있을 때 그리기를 멈추려면 감쇠 애니메이션이 없어야 한다.
-  controls.enablePan = false;
-  controls.minDistance = 0.08;
-  controls.maxDistance = 3;
+  const camera = new PerspectiveCamera(20, 1, 0.05, 8);
+  const paneCameras = [new PerspectiveCamera(20, 1, 0.05, 8), new PerspectiveCamera(20, 1, 0.05, 8)];
+  const putOutLights = lightStage(scene, renderer);
 
   let model: Object3D | undefined;
+  let controls: OrbitControls | undefined;
+  let labels: ReturnType<typeof createLabels> | undefined;
   let disposed = false;
   let frame = 0;
   let settling = 0;
   let cameraName: HandCameraName = 'left';
   /** 지금 시점이 화면에 담아야 하는 범위. 화면 크기가 바뀌면 화각을 다시 구한다. */
   let framed: View | undefined;
-  /** 양손 보기의 두 칸(왼손, 오른손·활) */
+  /** 양손 보기의 두 칸(왼손, 활) */
   let paneViews: View[] = [];
   let [width, height] = [1, 1];
-  /** 왼손을 감싸는 공을 손이 있는 곳으로 옮긴다. */
-  let followHand = () => {};
+  /** 장면을 그린 뒤 그 칸에 글자를 얹는다. */
+  let write = (_pane: LabelPane | null) => {};
 
   const aim = (target: PerspectiveCamera, view: View, aspect: number) => {
     target.aspect = aspect;
@@ -157,10 +181,10 @@ export async function createHandScene(options: CreateHandSceneOptions): Promise<
     if (disposed) return;
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
-    followHand();
     if (cameraName !== 'both') {
       renderer.setViewport(0, 0, width, height);
       renderer.render(scene, camera);
+      write(LABELLED.includes(cameraName) ? { camera, left: 0, top: 0, width, height } : null);
       return;
     }
     renderer.setScissorTest(true);
@@ -174,6 +198,7 @@ export async function createHandScene(options: CreateHandSceneOptions): Promise<
       renderer.setViewport(x, y, w, h);
       renderer.setScissor(x, y, w, h);
       renderer.render(scene, pane);
+      if (index === 0) write({ camera: pane, left: x, top: height - y - h, width: w, height: h });
     });
     renderer.setScissorTest(false);
   };
@@ -181,6 +206,8 @@ export async function createHandScene(options: CreateHandSceneOptions): Promise<
     if (!frame && !disposed) frame = requestAnimationFrame(render);
   };
 
+  const quality = createQuality(window.devicePixelRatio || 1, () => renderer.setPixelRatio(quality.ratio));
+  renderer.setPixelRatio(quality.ratio);
   const resize = () => {
     width = Math.max(container.clientWidth, 1);
     height = Math.max(container.clientHeight, 1);
@@ -194,9 +221,7 @@ export async function createHandScene(options: CreateHandSceneOptions): Promise<
     onContextLost?.();
   };
   canvas.addEventListener('webglcontextlost', handleContextLost);
-  controls.addEventListener('change', requestRender);
   const observer = new ResizeObserver(resize);
-  observer.observe(container);
 
   const dispose = () => {
     if (disposed) return;
@@ -205,14 +230,17 @@ export async function createHandScene(options: CreateHandSceneOptions): Promise<
     cancelAnimationFrame(settling);
     observer.disconnect();
     canvas.removeEventListener('webglcontextlost', handleContextLost);
-    controls.removeEventListener('change', requestRender);
-    controls.dispose();
+    controls?.dispose();
+    labels?.dispose();
     if (model) disposeObject(model);
-    environment.dispose();
+    putOutLights();
     renderer.dispose();
     // 컨텍스트 분실 리스너는 위에서 이미 떼었으므로 onContextLost가 불리지 않는다.
     renderer.forceContextLoss();
     canvas.remove();
+  };
+  const checkCancelled = () => {
+    if (disposed || signal?.aborted) throw new DOMException('취소됨', 'AbortError');
   };
 
   try {
@@ -220,121 +248,133 @@ export async function createHandScene(options: CreateHandSceneOptions): Promise<
     const response = await fetch(modelUrl, { signal });
     if (!response.ok) throw new Error(`3D 모델을 받지 못했어요 (HTTP ${response.status})`);
     const buffer = await response.arrayBuffer();
-    if (disposed || signal?.aborted) throw new DOMException('취소됨', 'AbortError');
+    checkCancelled();
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    const gltf = await loader.parseAsync(buffer, '');
-    if (disposed || signal?.aborted) throw new DOMException('취소됨', 'AbortError');
-    model = gltf.scene;
-    const loaded = model;
-    const hand = leftHandBall(loaded);
-    followHand = hand.follow;
-    loaded.traverse((node) => {
-      // 뼈대 달린 메시는 three.js가 화면 밖인지 잘못 가린다. 왼손은 손을 따라가는 공으로 가리고(양손 보기의 활 칸에서는 그리지 않게),
-      // 꺾이는 현은 늘 그린다.
+    model = (await loader.parseAsync(buffer, '')).scene;
+    checkCancelled();
+    model.traverse((node) => {
       const mesh = node as SkinnedMesh;
-      if (!mesh.isSkinnedMesh) return;
-      if (mesh.name.startsWith('LeftHand')) mesh.boundingSphere = hand.ball;
-      else mesh.frustumCulled = false;
+      if (!mesh.isMesh) return;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      // 꺾이는 현은 늘 그린다. three.js가 구해 두는 경계는 첫 모습에 머물러 있어 화면 밖인지 잘못 가린다.
+      if (mesh.isSkinnedMesh && mesh.name.startsWith('String_')) mesh.frustumCulled = false;
     });
-    scene.add(loaded);
-    const rig = createHandRig(loaded, gltf.animations);
-    const bowRig = loaded.getObjectByName('BowRig'); // 활과 오른손 한 덩어리
+    scene.add(model);
+    const rig = createHandRig(model);
+    paintBow(rig.bow);
+    const shadeSkin = dressHands(rig, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+    const letters = createLabels(container, rig.left);
+    labels = letters;
+    write = (pane) => letters.update(pane, rig.shown?.left.lifts ?? [1, 1, 1, 1], rig.glowing);
 
-    /** 지금 보이는 자세를 다시 적용한다(시점을 재느라 손을 움직여 본 뒤에). */
-    let repose = () => rig.show(options.plan[0].assetId);
-    /** 연주하는 두 손을 보는 시점. 음마다 손을 놓아 보고, 그 자리가 모두 들어오게 잡는다. */
-    const fitPanes = (plan: PlannedNote[]) => {
-      const points = plan.flatMap((note) => {
-        rig.perform(handsAt([{ note, start: 0, end: 1 }], 0.5, 1));
-        return leftHandPoints(loaded);
-      });
-      const strings = new Set(plan.map((note) => note.info.string.id));
-      paneViews = [leftHandView(points), bowView([...strings].map((id) => rig.bowContacts[id]))];
-      repose();
+    // 3) 시점 — 왼손 시점은 포지션을, 활 잡은 손의 시점은 활을 따라다닌다.
+    let { plan } = options;
+    const anchorOf = (name: HandCameraName): Anchor => {
+      if (name === 'left' || name === 'both') return positionAnchor(parseGrip(plan[0].grip).position);
+      return name === 'right' && framing === 'still' ? rig.grip() : FIXED;
     };
-    fitPanes(options.plan);
+    let anchor = FIXED;
+    const viewNamed = (name: SingleView) =>
+      viewOf(name === 'right' ? (framing === 'still' ? 'grip' : 'bow') : name, anchorOf(name));
+    const setPanes = () => {
+      paneViews = [viewOf('leftPane', anchorOf('both')), viewOf('bow')];
+    };
+    /** 손이 옮겨 간 만큼 시점을 옮긴다. */
+    const follow = () => {
+      if (cameraName === 'both' || !controls) return;
+      const next = anchorOf(cameraName);
+      if (next.point.equals(anchor.point) && next.lean === anchor.lean) return;
+      carryView([camera.position, controls.target], anchor, next);
+      anchor = next;
+      controls.update();
+    };
+    /** 자세가 바뀐 뒤마다: 피부의 그늘과 시점을 맞추고, 그림자를 다시 그리게 한다. */
+    const settled = (shadows = true) => {
+      for (const update of shadeSkin) update();
+      if (shadows) renderer.shadowMap.needsUpdate = true;
+      follow();
+    };
 
-    const viewOf = (name: SingleView): View => {
-      if (framing === 'play' && name !== 'overview') return paneViews[name === 'left' ? 0 : 1];
-      return modelView(loaded, name);
-    };
     const setCamera = (name: HandCameraName) => {
       cameraName = name;
-      const both = name === 'both';
-      controls.enabled = !both;
-      // 양손 보기는 돌려 볼 수 없으니, 무대를 위아래로 밀면 화면이 그대로 넘어가게 둔다.
-      canvas.style.touchAction = both ? 'pan-y' : 'none';
-      if (!both) {
-        framed = viewOf(name);
+      controls?.dispose();
+      controls = undefined;
+      rig.setSleeveReach(SLEEVES[name]);
+      settled();
+      if (name === 'both') {
+        // 양손 보기는 돌려 볼 수 없으니, 무대를 위아래로 밀면 화면이 그대로 넘어가게 둔다.
+        canvas.style.touchAction = 'pan-y';
+      } else {
+        framed = viewNamed(name);
+        anchor = anchorOf(name);
+        camera.up.copy(framed.up);
         camera.position.copy(framed.position);
-        controls.target.copy(framed.target);
         aim(camera, framed, width / height);
+        // 돌려 보는 축(화면의 위쪽)은 만들 때 정해지므로 시점마다 새로 만든다.
+        controls = new OrbitControls(camera, canvas);
+        controls.enableDamping = false; // 가만히 있을 때 그리기를 멈추려면 감쇠 애니메이션이 없어야 한다.
+        controls.enablePan = false;
+        const distance = framed.position.distanceTo(framed.target);
+        controls.minDistance = distance * 0.35;
+        controls.maxDistance = Math.min(distance * 2, 6);
+        controls.target.copy(framed.target);
+        controls.addEventListener('change', requestRender);
         controls.update();
       }
       requestRender();
     };
 
-    /** 지금 시점의 모델 카메라 자리. 왼손 시점은 포지션을 따라, 오른손 시점은 현을 따라 옮겨 다닌다. */
-    const spotOf = (name: SingleView) =>
-      loaded.getObjectByName(MODEL_CAMERAS[name].node)?.getWorldPosition(new Vector3()) ?? new Vector3();
-    const setPlan = (plan: PlannedNote[]) => {
-      if (framing === 'play') {
-        fitPanes(plan);
-        setCamera(cameraName);
-        return;
-      }
-      const name = cameraName;
-      const before = name === 'both' ? undefined : spotOf(name);
-      repose = () => rig.show(plan[0].assetId);
-      fitPanes(plan);
-      if (before && name !== 'both') {
-        const moved = spotOf(name).sub(before);
-        camera.position.add(moved);
-        controls.target.add(moved);
-        controls.update();
-      }
+    const setPlan = (next: PlannedNote[]) => {
+      plan = next;
+      setPanes();
+      if (framing === 'still') {
+        cancelAnimationFrame(settling);
+        rig.show(plan[0]);
+        settled();
+      } else follow();
       requestRender();
     };
 
-    // 3) 연주 — 재생기가 화면을 그릴 때마다 부른다. 부를 때마다 바로 그려서 소리와 한 장면도 어긋나지 않게 한다.
+    // 4) 연주 — 재생기가 화면을 그릴 때마다 부른다. 부를 때마다 바로 그려서 소리와 한 장면도 어긋나지 않게 한다.
     let epoch: number | undefined;
-    let settleStart = -Infinity;
-    const pace = { last: 0, sum: 0, count: 0 };
-    /** 기기가 버거워하면(초당 25장 미만) 해상도를 낮춘다. 저전력 모드의 초당 30장은 그대로 둔다. */
-    const watchPace = (now: number) => {
-      const gap = now - pace.last;
-      pace.last = now;
-      if (gap > 400) Object.assign(pace, { sum: 0, count: 0 });
-      else if (gap > 0) Object.assign(pace, { sum: pace.sum + gap, count: pace.count + 1 });
-      if (pace.count < 30) return;
-      const slow = pace.sum / pace.count > 40;
-      Object.assign(pace, { sum: 0, count: 0 });
-      const ratio = renderer.getPixelRatio();
-      if (!slow || ratio <= MIN_PIXEL_RATIO) return;
-      renderer.setPixelRatio(Math.max(MIN_PIXEL_RATIO, ratio * 0.75));
-    };
+    /** 재생기가 길(reach)을 주지 않는 이동(처음으로 · 음계 바꾸기)을 스스로 잇는 동안 */
+    let move: { start: number; seconds: number } | undefined;
+    let count = 0;
     const perform = (pose: Pose) => {
       if (disposed) return;
-      const { state } = pose;
-      const now = performance.now();
       cancelAnimationFrame(settling);
+      const now = performance.now();
       if (pose.epoch !== epoch) {
-        rig.hold();
-        settleStart = pose.smooth ? now : -Infinity;
-        epoch = pose.epoch;
+        const seconds = rig.hold(pose.state);
+        // 처음 그리는 장면은 이어 붙일 앞 모습이 없다.
+        move = pose.smooth && !pose.reach && epoch !== undefined ? { start: now, seconds } : undefined;
+        ({ epoch } = pose);
       }
-      const settle = glide((now - settleStart) / SETTLE_MS);
-      rig.perform(state, settle);
-      repose = () => rig.perform(state);
-      watchPace(now);
+      const passed = move ? (now - move.start) / 1000 : 0;
+      if (move && passed < move.seconds) {
+        rig.settle(pose.state, passed, move.seconds);
+        // 멈춰 있을 때는 재생기가 다시 부르지 않으므로 다 옮길 때까지 스스로 그린다.
+        settling = requestAnimationFrame(() => perform(pose));
+      } else {
+        move = undefined;
+        // 음 하나를 볼 때는 누르고 있던 손가락도 들었다가 내려, 어떻게 짚는지 보여 준다.
+        rig.perform(pose, framing === 'play');
+      }
+      quality.beat(now);
+      count += 1;
+      settled(count % quality.shadowEvery === 0);
       render();
-      // 멈춰 있을 때 자세를 건너뛰면(처음으로 등) 재생기가 다시 부르지 않으므로 이어 붙이기가 끝날 때까지 스스로 그린다.
-      if (settle < 1) settling = requestAnimationFrame(() => perform(pose));
     };
 
+    setPanes();
+    rig.show(plan[0]);
+    await renderer.compileAsync(scene, camera); // 셰이더를 만드는 동안 화면이 멎지 않게, 첫 장면을 그리기 전에 기다린다
+    checkCancelled();
     setCamera(framing === 'play' ? 'both' : 'left');
     resize();
+    observer.observe(container);
 
     return {
       setPlan,
@@ -345,7 +385,8 @@ export async function createHandScene(options: CreateHandSceneOptions): Promise<
         requestRender();
       },
       setRightHandVisible: (visible) => {
-        if (bowRig) bowRig.visible = visible;
+        rig.setRightHandVisible(visible);
+        settled();
         requestRender();
       },
       dispose,

@@ -7,6 +7,7 @@ import { useHandScene } from '../hands3d/useHandScene';
 import type { HandCameraName } from '../hands3d/views';
 import type { PlayerStatus } from '../performance/player';
 import { planNote } from '../performance/score';
+import { MOTION } from '../performance/timeline';
 import { usePlayer } from '../performance/usePlayer';
 
 export interface HandViewer3DProps {
@@ -18,8 +19,8 @@ export interface HandViewer3DProps {
 
 /** 음 하나를 켜는 빠르기. 한 활을 1.5초에 걸쳐 천천히 긋는다. */
 const NOTE_BPM = 40;
-/** 소리가 나기 전에 손이 준비하는 시간(초) */
-const LEAD = 0.6;
+/** 소리가 나기 전에 손이 준비하는 시간(초). 가운데에 대 둔 활을 들어 프로그 쪽으로 가져가고, 손가락을 들었다 내린다. */
+const LEAD = MOTION.reach.far;
 
 const PLAY_LABELS: Record<PlayerStatus, string> = {
   idle: '이 음 연주 보기',
