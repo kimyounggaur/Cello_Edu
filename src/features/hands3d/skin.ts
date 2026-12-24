@@ -80,9 +80,9 @@ export function patchSkin(shader: { vertexShader: string; fragmentShader: string
         float along = clamp(dot(point - from, axis) / dot(axis, axis), 0.0, 1.0);
         vec3 toward = from + axis * along - point;
         float radius = mix(uFrom[i].w, uTo[i].w, along);
-        float distance = max(length(toward), 1e-4);
-        float h = max(distance / radius, 0.8);
-        float slope = dot(facing, toward / distance);
+        float away = max(length(toward), 1e-4);
+        float h = max(away / radius, 0.8);
+        float slope = dot(facing, toward / away);
         float cover = max(slope, 0.0) / (h * h);
         if (1.0 - h * h * slope * slope > 0.0)
           cover = max(cover, pow(clamp(0.5 * (slope * h + 1.0) / (h * h), 0.0, 1.0), 1.5));
