@@ -5,10 +5,13 @@ import {
   STRINGS,
   displayName,
   freqOfMidi,
+  isReaching,
   noteFor,
+  placementToNoteInfo,
   positionById,
   scaleStepMidi,
   selfTest,
+  semitoneFor,
   stringById,
 } from './celloData';
 
@@ -33,6 +36,28 @@ describe('celloData single source of truth', () => {
     expect(frame('A', 'half')).toEqual(['A#/Bb', 'B', 'C', 'C#/Db']);
     expect(frame('G', 'p1')).toEqual(['A', 'A#/Bb', 'B', 'C']);
     expect(frame('G', 'p4')).toEqual(['D', 'D#/Eb', 'E', 'F']);
+  });
+
+  test('앞벌림은 2·3·4번이 반음 앞으로, 뒤벌림은 1번이 반음 뒤로 간다. 나머지 손가락은 제자리다', () => {
+    const stops = (stretch?: 'forward' | 'back') =>
+      ([1, 2, 3, 4] as const).map((finger) => semitoneFor(positionById('p1'), finger, stretch));
+    expect(stops()).toEqual([2, 3, 4, 5]);
+    expect(stops('forward')).toEqual([2, 4, 5, 6]);
+    expect(stops('back')).toEqual([1, 3, 4, 5]);
+    const moved = (stretch?: 'forward' | 'back') =>
+      ([0, 1, 2, 3, 4] as const).filter((finger) => isReaching({ finger, stretch }));
+    expect([moved(), moved('forward'), moved('back')]).toEqual([[], [2, 3, 4], [1]]);
+  });
+
+  test('벌린 운지는 이름에 손 모양을 함께 적는다', () => {
+    const info = placementToNoteInfo(
+      { string: 'D', position: 'p1', finger: 1, stretch: 'back', semitone: 1, midi: 51 },
+      { prefer: 'flat' },
+    );
+    expect(info).toMatchObject({ stretch: 'back', label: 'D현 뒤벌림 1번 손가락 · Eb3 · 미♭' });
+    expect(placementToNoteInfo({ string: 'D', position: 'p1', finger: 1, semitone: 2, midi: 52 })).not.toHaveProperty(
+      'stretch',
+    );
   });
 
   test('keeps label systems aligned with Korean fixed-do defaults', () => {

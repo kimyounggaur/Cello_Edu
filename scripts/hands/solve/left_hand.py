@@ -1,6 +1,8 @@
-"""왼손의 손 틀 20개(현 4 × 포지션 5)를 푼다 → src/data/hands/leftHandFrames.json
+"""왼손의 손 틀 28개(현 4 × 모양 7)를 푼다 → src/data/hands/leftHandFrames.json
 
-  python3 scripts/hands/solve/left_hand.py [--free] [포지션 …]     (half p1 p2 p3 p4, 적지 않으면 모두. 포지션 하나에 30초쯤)
+  python3 scripts/hands/solve/left_hand.py [--free] [모양 …]     (half p1 p2 p3 p4 p1f p1b, 적지 않으면 모두. 모양 하나에 30초쯤)
+
+모양은 닫힌 손의 포지션 다섯과, 1포지션에서 벌린 손 둘(p1f 앞벌림 · p1b 뒤벌림)이다. 벌린 손은 1포지션을 고친 뒤에 다시 푼다.
 
 지금 자료에서 출발해, 아래 숫자가 바라는 모습에 가장 가까운 자세를 최소제곱으로 찾는다. 손 모양에 관한 의견을 반영할 때는
 이 숫자들을 고치고 다시 돌린 뒤 `npm test`로 접촉을 확인한다. 보통은 지금 자세 가까이에 머물러 고친 것만 바뀌고,
@@ -12,14 +14,26 @@ import sys
 
 import numpy as np
 from scipy.optimize import least_squares
-from scipy.spatial.transform import Rotation
+from scipy.spatial.transform import Rotation, Slerp
 
 import cello
 import hand
 
 # ── 바라는 모습 ── (각도는 도, 길이는 mm. 네 개씩 적은 것은 검지 · 중지 · 약지 · 새끼)
-#: 1번 손가락이 짚는 반음
-FIRST = {'half': 1, 'p1': 2, 'p2': 3, 'p3': 5, 'p4': 7}
+#: 네 손가락이 짚는 반음
+STOPS = {
+    'half': (1, 2, 3, 4),
+    'p1': (2, 3, 4, 5),
+    'p2': (3, 4, 5, 6),
+    'p3': (5, 6, 7, 8),
+    'p4': (7, 8, 9, 10),
+    'p1f': (2, 4, 5, 6),
+    'p1b': (1, 3, 4, 5),
+}
+#: 벌린 손과, 벌리는 동안 제자리에서 누르고 있을 수 있는 손가락
+HELD = {'p1f': [0], 'p1b': [1, 2, 3]}
+#: 벌리는 길에서 그 손가락을 다시 맞춰 두는 곳(0 닫힌 손 ~ 1 벌린 손)
+EASE_AT = (0.2, 0.5, 0.8)
 #: 손끝 살이 지판에 눌리는 깊이
 PRESS = 0.7
 #: 든 손가락이 현 위로 뜨는 높이
@@ -28,13 +42,16 @@ LIFT = (11, 12, 14, 15)
 STEEP = (46, 42, 42, 48)
 #: 손가락 마디의 편한 각: 뿌리 굽힘, 벌림, 가운데 마디
 CURL = ((-32, -4, -55), (-34, -1, -60), (-34, 2, -56), (-30, 6, -48))
+#: 벌릴 때 검지는 펴서 너트 쪽으로 뻗고, 손끝보다 지문면으로 짚는다: 편한 각, 끝마디의 각, 벌림의 한계
+REACHING, REACHING_STEEP, WIDEST = (4, 18, -24), 64, 30
 #: 엄지가 목 뒤에 닿는 옆자리와 눌린 깊이
 THUMB_X = {'C': 0.0, 'G': 1.5, 'D': 3.0, 'A': 4.5}
 THUMB_PRESS = 0.6
 #: 4포지션의 엄지는 목이 몸통 쪽으로 휘기 시작하는 곳에 닿는다
 THUMB_Z_IN_FOURTH = -237.0
-#: 옆으로 든 팔에서 팔꿈치가 내려온 각도
+#: 옆으로 든 팔에서 팔꿈치가 내려온 각도. 앞벌림에서는 팔꿈치가 조금 나와 새끼손가락을 받친다
 ELBOW_DROP = {'C': 20, 'G': 28, 'D': 36, 'A': 44}
+ELBOW_FORWARD = 4
 
 # ── 앉은 연주자 ──
 SHOULDER, UPPER_ARM, FOREARM = np.array([100.0, 150.0, -65.0]), 290.0, 250.0
@@ -44,7 +61,7 @@ SLEEVE_AT = np.linspace(50, 235, 9)
 SLEEVE = np.interp(SLEEVE_AT, [50, 95, 160, 240], [31, 36.5, 43.5, 45])
 
 FLIP = np.array([-1.0, 1.0, 1.0])  # 공용 손은 오른손이라 뒤집어 쓴다
-POSITIONS = list(FIRST)
+SHAPES = list(STOPS)
 OUTPUT = hand.DATA / 'leftHandFrames.json'
 
 # ── 살에서 고른 점들 ──
@@ -102,17 +119,20 @@ def softly(depth, softness):
 class Frame:
     """손 틀 하나"""
 
-    def __init__(self, string, position, saved):
-        self.string, self.position = string, position
-        self.stops = np.array([cello.stop(string, FIRST[position] + finger) for finger in range(4)])
+    def __init__(self, string, shape, saved):
+        self.string, self.shape = string, shape
         self.radius = cello.RADIUS[string]
-        self.into = np.array([cello.into_board(stop) for stop in self.stops])
-        #: 짚은 현의 아랫면(지판에 닿은 점)과, 누르지 않은 현의 윗면
-        self.board = self.stops + self.radius * self.into
-        self.over = np.array([cello.open_at(string, stop[2]) for stop in self.stops]) - self.radius * self.into
         self.thumb_x = THUMB_X[string]
-        self.thumb_z = THUMB_Z_IN_FOURTH if position == 'p4' else self.stops[1, 2]
-        self.neck_back = self._neck_back()
+        self.aim(STOPS[shape])
+        reaching = shape in HELD
+        self.curl = (REACHING if reaching else CURL[0], *CURL[1:])
+        self.steep = (REACHING_STEEP if reaching else STEEP[0], *STEEP[1:])
+        self.drop = ELBOW_DROP[string] - (ELBOW_FORWARD if shape == 'p1f' else 0)
+        #: 한 번에 메우는 몫. 편 검지는 닿는 살이 각도에 따라 크게 달라져, 다 메우면 오락가락한다.
+        self.stride = 0.5 if reaching else 1
+        self.high = HIGH.copy()
+        if reaching:
+            self.high[[PRESSED.start + 1, LIFTED.start + 1]] = WIDEST
         above = cello.STRINGS[cello.STRINGS.index(string) + 1 :][:1]
         self.neighbours = [(*cello.LINES[name], cello.RADIUS[name]) for name in above]
         self.base = Rotation.from_quat(saved['turn']).as_matrix()  # 회전은 지금 자료에서 얼마나 돌리는지로 센다
@@ -125,6 +145,17 @@ class Frame:
         self.even = None
         #: 가까이 머물 지금 자세
         self.home = None
+
+    def aim(self, semitones):
+        """네 손가락이 짚을 자리"""
+        self.stops = np.array([cello.stop(self.string, semitone) for semitone in semitones])
+        self.into = np.array([cello.into_board(stop) for stop in self.stops])
+        #: 짚은 현의 아랫면(지판에 닿은 점)과, 누르지 않은 현의 윗면
+        self.board = self.stops + self.radius * self.into
+        self.over = np.array([cello.open_at(self.string, stop[2]) for stop in self.stops]) - self.radius * self.into
+        # 엄지는 2번 손가락 맞은편에 있다. 앞벌림에서도 2번을 따라간다.
+        self.thumb_z = THUMB_Z_IN_FOURTH if self.shape == 'p4' else self.stops[1, 2]
+        self.neck_back = self._neck_back()
 
     def _neck_back(self):
         depth = np.arange(15, 90, 0.05)
@@ -162,13 +193,13 @@ class Frame:
             add(away - height * into, 2.2)
         pointing = axis(bone, [0, 0, -1])
         steep = np.degrees(np.arccos(np.clip(pointing @ into, -1, 1)))
-        add(steep - STEEP[finger], (4.5, 6, 6, 6)[finger] if pressed else 9)
+        add(steep - self.steep[finger], (4.5, 6, 6, 6)[finger] if pressed else 9)
         add(axis(bone, [1, 0, 0]) @ into, 0.1 if pressed else 0.2)
 
         root, side, middle, end = x[PRESSED if pressed else LIFTED].reshape(4, 4)[finger]
-        add(root - CURL[finger][0], 16)
-        add(side - CURL[finger][1], 8)
-        add(middle - CURL[finger][2], 13)
+        add(root - self.curl[finger][0], 16)
+        add(side - self.curl[finger][1], 8)
+        add(middle - self.curl[finger][2], 13)
         add(end - 0.5 * middle, (5.5, 7, 7, 7)[finger])
         if not pressed:
             down = x[PRESSED].reshape(4, 4)[finger]
@@ -181,7 +212,7 @@ class Frame:
         beside = np.linalg.norm((shaft - self.board[finger])[:, [0, 2]], axis=1)
         wanted = np.minimum(4.5, 0.42 * np.maximum(0, beside - 5.5)) if pressed else 4.5
         add(np.maximum(0, wanted - gap), 1.6)
-        if self.position in ('p3', 'p4'):
+        if self.shape in ('p3', 'p4'):
             add(np.maximum(0, 5 - cello.to_shoulder(shaft)), 2)
         if pressed:
             flesh = np.concatenate([shaft, world(hand.flesh(bones, FINGERTIP[finger]))])
@@ -201,7 +232,7 @@ class Frame:
         add(x[6:10] - [6, 0, -2.5, -5], [6, 3, 3, 4])
         add(x[10:15] - [-14, 4, 0, -12, -16], [11, 11, 11, 11, 7])
         forearm = unit(axis(np.eye(4), bones[hand.FOREARM][:3, 3]))
-        add(forearm - unit(elbow_of(at, ELBOW_DROP[self.string]) - at), 0.11)
+        add(forearm - unit(elbow_of(at, self.drop) - at), 0.11)
 
         # 엄지: 목 뒤에 닿은 자리와 방향
         bone = bones[hand.THUMB[2]]
@@ -228,11 +259,11 @@ class Frame:
         add(np.maximum(0, SLEEVE + 3 - cello.to_shoulder(at + SLEEVE_AT[:, None] * forearm)), 2)
 
     def solve(self, tries):
-        inside = np.clip(self.x, LOW + 1e-6, HIGH - 1e-6)
+        inside = np.clip(self.x, LOW + 1e-6, self.high - 1e-6)
         found = least_squares(
             self.residuals,
             inside,
-            bounds=(LOW, HIGH),
+            bounds=(LOW, self.high),
             max_nfev=tries,
             x_scale='jac',
             diff_step=1e-4,
@@ -257,9 +288,11 @@ class Frame:
 
     def refine(self, rounds=6):
         """푸는 동안 뺀 보정 모양의 몫을, 실제 살로 재서 메운다."""
-        for _ in range(rounds):
-            self.fix -= self.misses()
+        for done in range(4 * rounds):
+            self.fix -= self.misses() * self.stride
             self.solve(60)
+            if done + 1 >= rounds and np.linalg.norm(self.misses(), axis=1).max() < 0.05:
+                break
 
     def first_touch(self, finger):
         """내려오는 손끝이 현에 닿기 시작하는 들림(0 누름 ~ 1 듦). 여기서부터 현이 손가락을 따라 눌린다."""
@@ -289,6 +322,37 @@ class Frame:
         }
 
 
+def ease_of(string, shape, frames):
+    """
+    닫힌 손과 벌린 손 사이를 곧게 섞으면, 누르고 있어야 할 손가락(HELD)이 가운데에서 밀려난다.
+    제자리에 남도록 그 손가락의 관절을 더 돌릴 각도를 EASE_AT의 세 곳에서 푼다(손가락 각도 16개씩). 그 사이는 앱이 매끄럽게 잇는다.
+    """
+    closed, wide = frames[f'{string}-p1'], frames[f'{string}-{shape}']
+    turns = Slerp([0, 1], Rotation.from_quat([closed['turn'], wide['turn']]))
+    mix = lambda key, share: np.array(closed[key]) * (1 - share) + np.array(wide[key]) * share
+    rows, ease = [], np.zeros(16)
+    for share in EASE_AT:
+        turn, at = turns(share).as_matrix(), mix('at', share)
+        pressed, lifted = mix('pressed', share), mix('lifted', share)
+        for finger in HELD[shape]:
+            own = slice(4 * finger, 4 * finger + 4)
+            stop = cello.stop(string, STOPS[shape][finger])
+            into = cello.into_board(stop)
+            goal = stop + (cello.RADIUS[string] + PRESS) * into
+
+            def miss(more):
+                angles = np.concatenate([pressed[:9], lifted])
+                angles[9:][own] = pressed[9:][own] + more
+                flesh = hand.whole_flesh(angles)[TIP_FLESH[finger]]
+                tip = (cello.TO_GLTF.T @ ((turn @ (flesh * FLIP).T).T + at).T).T * 1000
+                return softly(tip @ into, 0.22) @ tip - goal
+
+            wanted = lambda more: np.concatenate([miss(more) / 0.05, more / 10])
+            ease[own] = least_squares(wanted, ease[own], diff_step=1e-2, x_scale=5).x
+        rows.append([round(float(value), 2) for value in ease])
+    return rows
+
+
 def even_out(row):
     """네 현의 손 틀이 현을 따라 고르게 옮겨 가도록 함께 맞춘다."""
     shared = row[2].base
@@ -305,19 +369,37 @@ def even_out(row):
             frame.solve(60)
 
 
-def solve_position(position, frames, free):
-    """한 포지션의 네 현"""
-    row = [Frame(string, position, frames[f'{string}-{position}']) for string in cello.STRINGS]
-    if free:
+def open_up(frame):
+    """닫힌 1포지션에서 출발해, 검지를 펴고 짚는 자리를 조금씩 벌린다."""
+    for angles in (PRESSED, LIFTED):
+        frame.x[angles.start : angles.start + 4] = [8, 24, -26, -14]
+    closed, wide = np.array(STOPS['p1']), np.array(STOPS[frame.shape])
+    for share in (0.5, 1):
+        frame.aim(closed + (wide - closed) * share)
+        frame.solve(80)
+
+
+def solve_shape(shape, frames, free):
+    """한 모양의 네 현"""
+    reaching = shape in HELD
+    fresh = free or f'C-{shape}' not in frames
+    start = 'p1' if reaching and fresh else shape
+    row = [Frame(string, shape, frames[f'{string}-{start}']) for string in cello.STRINGS]
+    if reaching and fresh:
+        for frame in row:
+            open_up(frame)
+    elif free:
         even_out(row)
     for frame in row:
-        if not free:
+        if not fresh:
             frame.home = frame.x.copy()
         frame.refine()
         worst = np.linalg.norm(frame.misses(), axis=1).max()
-        print(f'{frame.string}현 {position}: 손끝 오차 {worst:.2f}mm, 비용 {frame.cost:.0f}', flush=True)
-        name = f'{frame.string}-{position}'
-        frames[name] = frame.saved(frames[name]['turn'])
+        print(f'{frame.string}현 {shape}: 손끝 오차 {worst:.2f}mm, 비용 {frame.cost:.0f}', flush=True)
+        name = f'{frame.string}-{shape}'
+        frames[name] = frame.saved(frames[f'{frame.string}-p1' if reaching else name]['turn'])
+        if reaching:
+            frames[name]['ease'] = ease_of(frame.string, shape, frames)
 
 
 def write(data):
@@ -334,6 +416,6 @@ def write(data):
 if __name__ == '__main__':
     saved = json.loads(OUTPUT.read_text())
     chosen = [name for name in sys.argv[1:] if name != '--free']
-    for name in chosen or POSITIONS:
-        solve_position(name, saved['frames'], free='--free' in sys.argv)
+    for name in chosen or SHAPES:
+        solve_shape(name, saved['frames'], free='--free' in sys.argv)
         write(saved)

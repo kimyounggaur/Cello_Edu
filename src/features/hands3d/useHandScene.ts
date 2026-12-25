@@ -22,17 +22,17 @@ export function useHandScene({ plan, framing, onUnavailable, instead }: Options)
   const [scene, setScene] = useState<HandScene | null>(null);
   const [firstPlan] = useState(plan);
   const shownPlan = useRef(firstPlan);
-  const unavailable = useRef(onUnavailable);
+  const fallback = useRef({ onUnavailable, instead });
   useEffect(() => {
-    // 부모가 새 함수를 넘겨도 3D 장면을 다시 만들지 않도록, 최신 함수만 ref에 보관한다.
-    unavailable.current = onUnavailable;
-  }, [onUnavailable]);
+    // 부모가 새 함수나 다른 말을 넘겨도 3D 장면을 다시 만들지 않도록, 최신 것만 ref에 보관한다.
+    fallback.current = { onUnavailable, instead };
+  }, [onUnavailable, instead]);
 
   useEffect(() => {
     const container = host.current;
     if (!container) return undefined;
     const controller = new AbortController();
-    const noWebgl = () => unavailable.current(`${NO_WEBGL} ${instead}`);
+    const noWebgl = () => fallback.current.onUnavailable(`${NO_WEBGL} ${fallback.current.instead}`);
     let created: HandScene | undefined;
 
     createHandScene({
@@ -55,7 +55,7 @@ export function useHandScene({ plan, framing, onUnavailable, instead }: Options)
         if (controller.signal.aborted) return;
         console.warn('[hands] 3D 보기를 열지 못했어요', error);
         if (error instanceof Error && /WebGL/i.test(error.message)) noWebgl();
-        else unavailable.current(NO_MODEL);
+        else fallback.current.onUnavailable(NO_MODEL);
       });
 
     return () => {
@@ -63,7 +63,7 @@ export function useHandScene({ plan, framing, onUnavailable, instead }: Options)
       created?.dispose();
       setScene(null);
     };
-  }, [firstPlan, framing, instead]);
+  }, [firstPlan, framing]);
 
   useEffect(() => {
     if (!scene || shownPlan.current === plan) return;

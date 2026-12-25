@@ -4,7 +4,7 @@
  * 첼로 좌표(mm): 원점 = 너트 자리 지판 표면의 가운데, +Z = 스크롤 쪽, +X = A현 쪽, -Y = 악기 앞.
  * 3D 화면의 좌표(m)는 Y가 위라서 (x, y, z)mm → (x, z, -y)/1000 이다.
  */
-import { POSITIONS, type PositionId, type StringId } from '../../lib/celloData';
+import type { StringId } from '../../lib/celloData';
 
 export type Point = [number, number, number];
 
@@ -64,19 +64,23 @@ export function intoFingerboard([x, , z]: Point): Point {
   return [-slope / length, 1 / length, 0];
 }
 
-/** 포지션에서 1~4번 손가락이 짚는 점 넷 */
-export function stopsOf(id: StringId, position: PositionId): Point[] {
-  const first = POSITIONS.find((candidate) => candidate.id === position)!.firstFingerSemitone;
-  return [0, 1, 2, 3].map((step) => stopPoint(id, first + step));
-}
+/** 왼손이 있는 곳(LeftSpot)에서 1~4번 손가락이 짚는 반음. 앞벌림은 2·3·4번이 앞으로, 뒤벌림은 1번이 뒤로 간다. */
+export const semitonesAt = ({ first, stretch }: { first: number; stretch: number }) => [
+  first + Math.min(0, stretch),
+  ...[1, 2, 3].map((step) => first + step + Math.max(0, stretch)),
+];
+
+/** 그 자리에서 1~4번 손가락이 짚는 점 넷 */
+export const stopsOf = (id: StringId, hand: Parameters<typeof semitonesAt>[0]) =>
+  semitonesAt(hand).map((semitone) => stopPoint(id, semitone));
 
 /**
  * finger번까지 눌렀을 때 현이 꺾이는 점 다섯: 손가락 1~4번의 자리와, 소리 나는 구간이 시작되는 점.
  * 누르지 않는 손가락의 점은 마지막으로 누른 점과 같다(개방현이면 너트).
+ * @param stops 손가락 1~4번이 짚는 점 넷
  */
-export function stringBends(id: StringId, position: PositionId, finger: number): Point[] {
+export function stringBends(id: StringId, stops: Point[], finger: number): Point[] {
   const { nut } = STRING_LINES[id];
   if (finger === 0) return [nut, nut, nut, nut, [nut[0], nut[1], nut[2] + 3]];
-  const stops = stopsOf(id, position);
   return [0, 1, 2, 3, 3].map((index) => stops[Math.min(index, finger - 1)]);
 }

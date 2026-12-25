@@ -94,6 +94,7 @@
 
 .hand-image-error p {
   margin: 0;
+  word-break: keep-all;
 }
 
 .hand-info {

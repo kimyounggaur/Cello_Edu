@@ -39,7 +39,9 @@ import {
   handOptions,
   handPlaceLabel,
   handPostureUrl,
+  hasHandImage,
 } from './hands';
+import { PIECES, notesOf, readNote } from './pieces';
 
 /** 이 음(MIDI)을 내는 운지 중 기본(추천) 운지 — 개방현이 있으면 개방현, 없으면 가장 낮은 포지션. */
 function allPlacementsForMidi(midi: number): AnyPlacement[] {
@@ -147,6 +149,11 @@ describe('앱이 실제로 조회하는 음은 모두 손 모양 에셋이 있�
     }
   });
 
+  test('따라 켜는 곡의 음 가운데 벌린 손이 아닌 것. 벌린 손은 그림이 없다고 알려 준다', () => {
+    for (const info of PIECES.flatMap(notesOf).map((note) => placementToNoteInfo(note)))
+      expect(available.has(handAssetId(info)), info.label).toBe(hasHandImage(info));
+  });
+
   test('지판 마커 44개(기본)와 compact 32개 마커가 가리키는 추천 운지', () => {
     for (const options of [{}, { maxSemitone: 7 }]) {
       for (const marker of fingerboardMarkers(options)) {
@@ -216,6 +223,9 @@ describe('주소 규칙', () => {
     expect(handAssetId(open)).toBe('D-open-0');
     const p1 = placementToNoteInfo({ string: 'A', position: 'p1', finger: 2, semitone: 3, midi: 60 });
     expect(handAssetId(p1)).toBe('A-p1-2');
+    // 벌린 손의 운지는 닫힌 손의 그림과 이름이 겹치지 않는다.
+    expect(handAssetId(placementToNoteInfo(readNote('A2f')))).toBe('A-p1f-2');
+    expect(handAssetId(placementToNoteInfo(readNote('D1b')))).toBe('D-p1b-1');
   });
 });
 
@@ -252,6 +262,7 @@ describe('손가락 상태·대체 텍스트', () => {
     expect(handPlaceLabel(info('open', 0))).toBe('A현 개방현');
     expect(handPlaceLabel(info('p1', 2))).toBe('A현 1포지션 2번 손가락(중지) 자리');
     expect(handPlaceLabel(info('half', 1))).toBe('A현 하프 포지션 1번 손가락(검지) 자리');
+    expect(handPlaceLabel(placementToNoteInfo(readNote('D2f')))).toBe('D현 1포지션 앞벌림 2번 손가락(중지) 자리');
     expect(handAltText(info('open', 0))).toBe('A현 개방현의 왼손 모양');
     expect(handAltText(info('p4', 4))).toBe('A현 4포지션 4번 손가락(새끼) 자리의 왼손 모양');
     expect(handAltText(info('p1', 2), 'both')).toBe(
@@ -311,6 +322,12 @@ describe('같은 소리의 다른 운지(handOptions)', () => {
       'D현 3포지션 3번',
       'D현 4포지션 1번',
     ]);
+  });
+
+  test('벌린 운지는 맨 앞에 두고, 같은 소리를 내는 닫힌 손의 운지를 이어 적는다', () => {
+    const options = handOptions(placementToNoteInfo(readNote('D4f'))); // G♯3
+    expect(options.map(({ id }) => id)).toEqual(['D-p1f-4', 'D-p2-4', 'D-p3-2']);
+    expect(options[0].label).toBe('D현 1포지션 앞벌림 4번');
   });
 
   test('시트가 가리키는 운지가 같은 소리 목록에 없어도 맨 앞에 포함한다', () => {

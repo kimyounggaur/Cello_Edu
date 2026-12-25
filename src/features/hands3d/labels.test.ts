@@ -5,7 +5,7 @@ import { noteInfoAt } from '../../lib/celloData';
 import { planNote } from '../performance/score';
 import { type HandRig, createHandRig } from './handRig';
 import { type LabelPane, createLabels } from './labels';
-import { fovFor, positionAnchor, viewOf } from './views';
+import { fovFor, leftAnchor, viewOf } from './views';
 
 let rig: HandRig;
 beforeAll(async () => {
@@ -37,7 +37,7 @@ describe('왼손 위의 글자', () => {
   };
 
   test('누른 손가락에만 번호를, 네 현에 이름을 붙이고, 울리는 현을 밝힌다', () => {
-    write('A', 3, paneOf(viewOf('left', positionAnchor('p1')), 360, 360)); // 1포지션이 아니라도 이 안에 보인다
+    write('A', 3, paneOf(viewOf('left', leftAnchor(['A-p1'])), 360, 360)); // 1포지션이 아니라도 이 안에 보인다
     const { finger } = noteInfoAt('A', 3);
     expect(shown('.hand-3d-finger')).toEqual(['1', '2', '3', '4'].slice(0, finger));
     expect(shown('.hand-3d-string')).toEqual(['C', 'G', 'D', 'A']);

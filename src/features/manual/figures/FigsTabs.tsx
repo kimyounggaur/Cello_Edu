@@ -11,6 +11,7 @@ import {
   scaleStepMidi,
   stringById,
 } from '../../../lib/celloData';
+import { PIECES } from '../../../lib/pieces';
 import { buildQuizQuestion, evaluatePlacementAnswer } from '../../../lib/practice';
 import { Arrow, Badge, Lines, Ln, Marker, Svg, Txt } from '../../rulebook/figures/svg';
 import { REST_BEATS, SCALE_NOTES, SLOW_RATE, TEMPO, noteSec } from './appFacts';
@@ -25,8 +26,11 @@ import {
   NowStrip,
   PracticeScreen,
   ScalesScreen,
+  ScoreMock,
   Transport,
 } from './screens';
+
+const AIRPLANE = PIECES.find(({ id }) => id === 'airplane')!;
 
 /* ───────────── 8장 찾기 탭 ───────────── */
 
@@ -414,30 +418,32 @@ export function PracticeLimit() {
 /* ───────────── 10장 음계 탭 ───────────── */
 
 export function ScalesScreenFig() {
-  const crop = { x: 0, y: 180, w: 360, h: 606 };
+  const crop = { x: 0, y: 157, w: 360, h: 664 };
   return (
     <Svg h={Math.ceil(panelHeight(crop))}>
       <Panel
         crop={crop}
         over={(t) => (
           <>
-            <Zone t={t} x={24} y={199} w={312} h={80} r={10} />
-            <Zone t={t} x={24} y={285} w={312} h={57} r={10} />
-            <Zone t={t} x={26} y={344} w={156} h={52} r={26} />
-            <Zone t={t} x={128} y={396} w={206} h={52} r={26} />
-            <Zone t={t} x={24} y={482} w={312} h={57} r={10} />
-            <Zone t={t} x={26} y={540} w={308} h={56} r={28} />
-            <Zone t={t} x={10} y={617} w={340} h={164} />
+            <Zone t={t} x={24} y={175} w={312} h={58} r={10} />
+            <Zone t={t} x={24} y={238} w={312} h={81} r={10} />
+            <Zone t={t} x={24} y={324} w={312} h={54} r={10} />
+            <Zone t={t} x={26} y={381} w={156} h={50} r={25} />
+            <Zone t={t} x={128} y={433} w={206} h={50} r={25} />
+            <Zone t={t} x={24} y={518} w={312} h={55} r={10} />
+            <Zone t={t} x={26} y={575} w={308} h={56} r={28} />
+            <Zone t={t} x={10} y={652} w={340} h={164} />
             <Pins
               t={t}
               items={[
-                [1, 336, 201],
-                [2, 336, 287],
-                [3, 182, 346],
-                [4, 334, 398],
-                [5, 24, 484],
-                [6, 334, 542],
-                [7, 348, 619],
+                [1, 336, 177],
+                [2, 336, 240],
+                [3, 336, 326],
+                [4, 182, 383],
+                [5, 334, 435],
+                [6, 24, 520],
+                [7, 334, 577],
+                [8, 348, 654],
               ]}
             />
           </>
@@ -449,15 +455,47 @@ export function ScalesScreenFig() {
   );
 }
 
+/** 노래를 켜는 중의 연주 칸: 지금 켜는 음, 재생 버튼, 계이름 악보 */
+export function ScalesScore() {
+  const crop = { x: 14, y: 0, w: 332, h: 352 };
+  const step = 3;
+  return (
+    <Svg h={Math.ceil(panelHeight(crop))}>
+      <Panel
+        crop={crop}
+        over={(t) => (
+          <>
+            <Zone t={t} x={141} y={125} w={38} h={54} r={9} />
+            <Zone t={t} x={259} y={125} w={73} h={54} r={9} />
+            <Pins
+              t={t}
+              items={[
+                [1, 160, 122],
+                [2, 322, 124],
+                [3, 33, 122],
+              ]}
+            />
+          </>
+        )}
+      >
+        <rect x={14} y={0} width={332} height={352} rx={8} className="m-card" />
+        <NowStrip y={14} piece={AIRPLANE} step={step} />
+        <Transport y={66} playing />
+        <ScoreMock y={128} piece={AIRPLANE} active={step} rows={4} />
+      </Panel>
+    </Svg>
+  );
+}
+
 export function ScalesSteps() {
-  const top = { x: 14, y: 617, w: 332, h: 164 };
+  const top = { x: 14, y: 652, w: 332, h: 164 };
   const board = { x: 14, y: SCALES_BOARD_Y, w: 332, h: 210 };
   const h1 = panelHeight(top);
   const h2 = panelHeight(board);
   const d2 = boardPoint('C', 2, { compact: true, top: SCALES_BOARD_Y });
   return (
     <Svg h={Math.ceil(h1 + 44 + h2 + 4)}>
-      <Panel crop={top} over={(t) => <Pin t={t} n={1} x={101} y={624} />}>
+      <Panel crop={top} over={(t) => <Pin t={t} n={1} x={101} y={659} />}>
         <ScalesScreen step={1} bare />
       </Panel>
       <Arrow x1={FIG_W / 2} y1={h1 + 6} x2={FIG_W / 2} y2={h1 + 34} tone="acc" />

@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { HAND_3D_DOWNLOAD_MB } from '../../../lib/hands';
+import { PIECE_GROUPS } from '../../../lib/pieces';
 import { BOARD_MARKER_COUNT, HAPTICS, LABEL_SYSTEMS, SLOW_RATE, TEMPO, TONE, VOLUME, scaleTotalSec } from './appFacts';
 import { B3_INFO, DEFAULT_OPTIONS } from './layout';
 import {
@@ -91,6 +92,7 @@ import {
   ScalesBow,
   ScalesFingers,
   ScalesIntervals,
+  ScalesScore,
   ScalesScreenFig,
   ScalesStageFig,
   ScalesSteps,
@@ -413,9 +415,14 @@ const TABS = {
     Art: PracticeLimit,
   },
   'scales-screen': {
-    alt: '음계 탭에 번호 1부터 7을 붙인 그림. 1 음계 고르는 칸, 2 템포 슬라이더, 3 느리게와 반복 칩, 4 양손 3D로 보기 칩, 5 지금 켜는 음의 이름과 손가락과 활 방향, 6 처음으로·앞 음·전체 듣기·다음 음 버튼, 7 여덟 개의 단계 칸.',
+    alt: `음계 탭에 번호 1부터 8을 붙인 그림. 1 무엇을 켤지 고르는 버튼 네 개(${PIECE_GROUPS.map(({ label }) => label).join(', ')}), 2 그 안에서 하나를 고르는 칸과 설명, 3 템포 슬라이더, 4 느리게와 반복 칩, 5 양손 3D로 보기 칩, 6 지금 켜는 음의 이름과 손가락과 활 방향, 7 처음으로·앞 음·전체 듣기·다음 음 버튼, 8 여덟 개의 단계 칸.`,
     caption: '**음계 탭.** 번호는 아래 목록과 같아요.',
     Art: ScalesScreenFig,
+  },
+  'scales-score': {
+    alt: '노래 비행기를 켜는 중의 연주 칸. 지금 켜는 음과 재생 버튼 아래에 계이름 악보가 한 줄에 두 마디씩 네 줄 있습니다. 1 지금 켜는 음의 밝은 칸, 2 두 박짜리 음이라 두 배로 넓은 칸, 3 마디가 시작되는 세로줄.',
+    caption: '**계이름 악보.** 칸이 넓을수록 긴 음이에요. 번호는 아래 목록과 같아요.',
+    Art: ScalesScore,
   },
   'scales-steps': {
     alt: '단계 칸 하나를 누르면 그 음만 한 번 울리고, 아래 지판에서 그 자리의 동그라미가 크게 켜지는 모습. 1 눌린 단계 칸, 2 켜진 동그라미.',

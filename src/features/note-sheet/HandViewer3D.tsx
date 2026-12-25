@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import type { NoteInfo } from '../../lib/celloData';
-import { handPlaceLabel } from '../../lib/hands';
+import { handPlaceLabel, hasHandImage } from '../../lib/hands';
 import { CameraChips } from '../hands3d/CameraChips';
 import { useHandScene } from '../hands3d/useHandScene';
 import type { HandCameraName } from '../hands3d/views';
@@ -33,7 +33,8 @@ const PLAY_LABELS: Record<PlayerStatus, string> = {
 export default function HandViewer3D({ info, onUnavailable }: HandViewer3DProps) {
   const plan = useMemo(() => planNote(info), [info]);
   const { player, view } = usePlayer(plan);
-  const { host, scene } = useHandScene({ plan, framing: 'still', onUnavailable, instead: '그림으로 보여 드릴게요.' });
+  const instead = hasHandImage(info) ? '그림으로 보여 드릴게요.' : '누르는 손가락을 글로 확인해 주세요.';
+  const { host, scene } = useHandScene({ plan, framing: 'still', onUnavailable, instead });
   const [camera, setCamera] = useState<HandCameraName>('left');
   const [soundingOn, setSoundingOn] = useState(true);
   const [rightHandOn, setRightHandOn] = useState(true);

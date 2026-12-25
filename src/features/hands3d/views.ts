@@ -1,7 +1,7 @@
 /** 3D 보기의 시점: 어디서 어디를 얼마나 넓게 보는지. 그리지 않으므로 테스트가 실제 모델로 확인한다. */
 import { Vector3 } from 'three';
-import type { PositionId } from '../../lib/celloData';
-import { pointToGltf, stopsOf } from './celloGeometry';
+import { pointToGltf, semitonesAt, stopPoint } from './celloGeometry';
+import { placeOf } from './leftHand';
 
 export type HandCameraName = 'left' | 'right' | 'both' | 'overview' | 'eye';
 /** 카메라 하나로 보는 시점. 양손(both)은 화면을 둘로 나눠 두 시점을 함께 그린다. */
@@ -41,7 +41,7 @@ const FRAMINGS = {
   left: { eye: [-0.389, 0.037, 0.568], at: [0.045, -0.108, 0.012], width: 0.25, height: 0.235 },
   leftPane: { eye: [-0.398, 0.034, 0.568], at: [0.036, -0.111, 0.012], width: 0.29, height: 0.202 },
   // 활을 긋는 동안 손이 오가는 길이 모두 들어온다.
-  bow: { eye: [-0.44, -0.34, 1.25], at: [-0.2, -0.6, 0.02], width: 0.86, height: 0.4 },
+  bow: { eye: [-0.468, -0.34, 1.25], at: [-0.228, -0.6, 0.02], width: 0.86, height: 0.4 },
   // 활 잡은 손을 가까이. 손에서 잰 자리다.
   grip: { eye: [0.02, -0.34, 0.52], at: [0.005, 0.02, 0], width: 0.225, height: 0.205 },
   overview: { eye: [-0.42, -0.3, 2.9], at: [-0.06, -0.47, -0.02], width: 1.36, height: 1.05 },
@@ -53,14 +53,22 @@ const FRAMINGS = {
 export interface Anchor {
   point: Vector3;
   lean: number;
+  /** 손이 오가는 만큼 위아래로 더 보여야 하는 높이(m) */
+  spread: number;
 }
 const UP = new Vector3(0, 1, 0);
-export const FIXED: Anchor = { point: new Vector3(), lean: 0 };
+export const FIXED: Anchor = { point: new Vector3(), lean: 0, spread: 0 };
 
-export function viewOf(name: keyof typeof FRAMINGS, { point, lean }: Anchor = FIXED): View {
+export function viewOf(name: keyof typeof FRAMINGS, { point, lean, spread }: Anchor = FIXED): View {
   const { eye, at, up = [0, 1, 0], width, height }: Framing = FRAMINGS[name];
   const place = (spot: Triple) => new Vector3(...spot).applyAxisAngle(UP, lean).add(point);
-  return { position: place(eye), target: place(at), up: new Vector3(...up).normalize(), width, height };
+  return {
+    position: place(eye),
+    target: place(at),
+    up: new Vector3(...up).normalize(),
+    width,
+    height: height + spread,
+  };
 }
 
 /** 시점의 두 점을 from에 붙어 있던 자리에서 to로 옮긴다. 돌려 보던 각도와 거리는 그대로다. */
@@ -72,16 +80,18 @@ export function carryView(points: Vector3[], from: Anchor, to: Anchor) {
       .add(to.point);
 }
 
-/** 1번과 4번 손가락 자리의 가운데 높이 */
-const middleOf = (position: PositionId) => {
-  const [first, , , fourth] = stopsOf('D', position).map((stop) => pointToGltf(stop)[1]);
-  return (first + fourth) / 2;
-};
-/** 왼손이 그 포지션에 있을 때: 1포지션에서 위아래로 옮겨 간 만큼 */
-export const positionAnchor = (position: PositionId): Anchor => ({
-  point: new Vector3(0, middleOf(position) - middleOf('p1'), 0),
-  lean: 0,
-});
+/** 손 틀들에서 손가락이 짚는 자리의 가운데 높이와 길이(m) */
+function reachOf(grips: string[]) {
+  const stops = grips.flatMap((grip) => semitonesAt(placeOf(grip)));
+  const [top, bottom] = [Math.min(...stops), Math.max(...stops)].map((stop) => pointToGltf(stopPoint('D', stop))[1]);
+  return { middle: (top + bottom) / 2, length: top - bottom };
+}
+const USUAL = reachOf(['D-p1']);
+/** 왼손 시점이 붙는 곳: 그 손 틀들을 오가는 동안 손이 늘 보이게, 1포지션에서 위아래로 옮기고 넓힌다. */
+export function leftAnchor(grips: string[]): Anchor {
+  const { middle, length } = reachOf(grips);
+  return { point: new Vector3(0, middle - USUAL.middle, 0), lean: 0, spread: Math.max(0, length - USUAL.length) };
+}
 
 /** 화면 비율이 어떻든 view가 정한 폭과 높이가 모두 들어오는 세로 화각(도) */
 export function fovFor({ position, target, width, height }: View, aspect: number) {

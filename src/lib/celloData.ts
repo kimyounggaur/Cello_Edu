@@ -2,6 +2,8 @@ export type StringId = 'C' | 'G' | 'D' | 'A';
 export type PositionId = 'half' | 'p1' | 'p2' | 'p3' | 'p4';
 export type Finger = 1 | 2 | 3 | 4;
 export type FingeringFinger = 0 | Finger;
+/** 손가락 사이를 벌린 모양. forward 앞벌림: 2·3·4번이 반음 앞으로 · back 뒤벌림: 1번이 반음 뒤로 */
+export type Stretch = 'forward' | 'back';
 export type LabelSystem = 'en' | 'koLetter' | 'solfegeFixed' | 'solfegeMovable';
 export type AccidentalPreference = 'sharp' | 'flat';
 
@@ -37,6 +39,8 @@ export interface Placement {
   finger: Finger;
   semitone: number;
   midi: number;
+  /** 없으면 닫힌 손 */
+  stretch?: Stretch;
 }
 
 export interface OpenPlacement {
@@ -45,6 +49,7 @@ export interface OpenPlacement {
   finger: 0;
   semitone: 0;
   midi: number;
+  stretch?: undefined;
 }
 
 export type AnyPlacement = Placement | OpenPlacement;
@@ -53,6 +58,8 @@ export interface NoteInfo {
   string: CelloString;
   position: Position | { id: 'open'; label: '0'; ko: '개방현'; firstFingerSemitone: 0 };
   finger: FingeringFinger;
+  /** 없으면 닫힌 손 */
+  stretch?: Stretch;
   semitone: number;
   midi: number;
   frequencyHz: number;
@@ -103,6 +110,10 @@ export const POSITIONS: Position[] = [
   { id: 'p4', label: 'IV', ko: '4포지션', firstFingerSemitone: 7 },
 ];
 
+export const STRETCH_NAMES: Record<Stretch, string> = { forward: '앞벌림', back: '뒤벌림' };
+/** 손 틀과 운지의 이름에 붙이는 글자. 예) `C-p1f` */
+export const STRETCH_MARKS: Record<Stretch, string> = { forward: 'f', back: 'b' };
+
 export const SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const;
 export const FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'] as const;
 export const KO_LETTER: Record<string, string> = { C: '다', D: '라', E: '마', F: '바', G: '사', A: '가', B: '나' };
@@ -136,11 +147,16 @@ export const midiAt = (string: CelloString, semitone: number) => string.midi + s
 export const freqOfMidi = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 export const freqAt = (string: CelloString, semitone: number) => freqOfMidi(midiAt(string, semitone));
 
-export const semitoneFor = (position: Position, finger: Finger) => position.firstFingerSemitone + (finger - 1);
-export const semitoneForExtended = (position: Position, finger: Finger) =>
-  finger === 1 ? position.firstFingerSemitone : position.firstFingerSemitone + finger;
-export const semitoneForBackExt = (position: Position, finger: Finger) =>
-  finger === 1 ? position.firstFingerSemitone - 1 : semitoneFor(position, finger);
+export function semitoneFor(position: Position, finger: Finger, stretch?: Stretch) {
+  const closed = position.firstFingerSemitone + (finger - 1);
+  if (stretch === 'forward' && finger > 1) return closed + 1;
+  return stretch === 'back' && finger === 1 ? closed - 1 : closed;
+}
+/** 벌린 손에서, 닫힌 손일 때와 다른 자리를 짚는 손가락인가. 앞벌림은 2·3·4번, 뒤벌림은 1번이다. */
+export const isReaching = ({ finger, stretch }: { finger: FingeringFinger; stretch?: Stretch }) =>
+  stretch === 'forward' ? finger > 1 : stretch === 'back' && finger === 1;
+export const semitoneForExtended = (position: Position, finger: Finger) => semitoneFor(position, finger, 'forward');
+export const semitoneForBackExt = (position: Position, finger: Finger) => semitoneFor(position, finger, 'back');
 
 export const noteFor = (string: CelloString, position: Position, finger: Finger) =>
   noteNameOf(string.pc + semitoneFor(position, finger));
@@ -260,10 +276,13 @@ export function placementToNoteInfo(
     placement.position === 'open'
       ? { id: 'open' as const, label: '0' as const, ko: '개방현' as const, firstFingerSemitone: 0 as const }
       : positionById(placement.position);
+  const { finger, stretch } = placement;
+  const fingering = finger === 0 ? '개방현' : `${stretch ? `${STRETCH_NAMES[stretch]} ` : ''}${finger}번 손가락`;
   return {
     string,
     position,
-    finger: placement.finger,
+    finger,
+    ...(stretch && { stretch }),
     semitone: placement.semitone,
     midi: placement.midi,
     frequencyHz: freqOfMidi(placement.midi),
@@ -273,7 +292,7 @@ export function placementToNoteInfo(
     noteName,
     solfege,
     koLetter,
-    label: `${string.ko} ${placement.finger === 0 ? '개방현' : `${placement.finger}번 손가락`} · ${scientificPitch(placement.midi, prefer)} · ${solfege}`,
+    label: `${string.ko} ${fingering} · ${scientificPitch(placement.midi, prefer)} · ${solfege}`,
   };
 }
 

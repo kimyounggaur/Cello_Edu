@@ -54,47 +54,57 @@ export function placesIn(root: Object3D, mesh: SkinnedMesh, vertices: number[]):
   });
 }
 
+const CELL = 10;
+const cellOf = (value: number) => Math.floor(value / CELL);
+/** 메시의 세모들을 앞에서 본 칸에 나눠 담고, (x, z) 자리에서 만나는 겉면들의 y를 찾는 함수를 만든다(첼로 좌표, mm). */
+function surfacesOf(model: Object3D, name: string) {
+  const { geometry, matrixWorld } = model.getObjectByName(name) as Mesh;
+  const index = geometry.getIndex();
+  if (!index) throw new Error(`${name}에 세모 번호가 없다`);
+  const corner = (i: number): Point => {
+    const { x, y, z } = vertex
+      .fromBufferAttribute(geometry.attributes.position, index.getX(i))
+      .applyMatrix4(matrixWorld);
+    return [x * 1000, -z * 1000, y * 1000];
+  };
+  const cells = new Map<string, Point[][]>();
+  for (let i = 0; i < index.count; i += 3) {
+    const face = [corner(i), corner(i + 1), corner(i + 2)];
+    const [xs, zs] = [face.map((point) => cellOf(point[0])), face.map((point) => cellOf(point[2]))];
+    for (let x = Math.min(...xs); x <= Math.max(...xs); x += 1)
+      for (let z = Math.min(...zs); z <= Math.max(...zs); z += 1) {
+        const cell = cells.get(`${x},${z}`);
+        if (cell) cell.push(face);
+        else cells.set(`${x},${z}`, [face]);
+      }
+  }
+  return (x: number, z: number) =>
+    (cells.get(`${cellOf(x)},${cellOf(z)}`) ?? []).flatMap(([a, b, c]) => {
+      const area = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+      const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / area;
+      const v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / area;
+      return u >= 0 && v >= 0 && u + v <= 1 ? [u * a[1] + v * b[1] + (1 - u - v) * c[1]] : [];
+    });
+}
+
 /**
  * 첼로 몸통 속으로 들어간 깊이(첼로 좌표, mm)를 재는 함수를 만든다. 앞판 겉면과 뒤판 겉면 사이에 있으면 양수다.
  * 몸통은 속이 빈 껍데기라, 앞에서 볼 때 두 판이 겹치는 자리에서 앞뒤를 견준다. 몸통 둘레 밖이면 -Infinity다.
  */
 export function openBody(model: Object3D) {
-  const CELL = 10;
-  const cellOf = (value: number) => Math.floor(value / CELL);
-  /** 판의 세모들을 앞에서 본 칸에 나눠 담고, (x, z) 자리에서 만나는 겉면들의 y를 찾는다. */
-  const plate = (name: string) => {
-    const { geometry, matrixWorld } = model.getObjectByName(name) as Mesh;
-    const index = geometry.getIndex();
-    if (!index) throw new Error(`${name}에 세모 번호가 없다`);
-    const corner = (i: number): Point => {
-      const { x, y, z } = vertex
-        .fromBufferAttribute(geometry.attributes.position, index.getX(i))
-        .applyMatrix4(matrixWorld);
-      return [x * 1000, -z * 1000, y * 1000];
-    };
-    const cells = new Map<string, Point[][]>();
-    for (let i = 0; i < index.count; i += 3) {
-      const face = [corner(i), corner(i + 1), corner(i + 2)];
-      const [xs, zs] = [face.map((point) => cellOf(point[0])), face.map((point) => cellOf(point[2]))];
-      for (let x = Math.min(...xs); x <= Math.max(...xs); x += 1)
-        for (let z = Math.min(...zs); z <= Math.max(...zs); z += 1) {
-          const cell = cells.get(`${x},${z}`);
-          if (cell) cell.push(face);
-          else cells.set(`${x},${z}`, [face]);
-        }
-    }
-    return (x: number, z: number) =>
-      (cells.get(`${cellOf(x)},${cellOf(z)}`) ?? []).flatMap(([a, b, c]) => {
-        const area = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
-        const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / area;
-        const v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / area;
-        return u >= 0 && v >= 0 && u + v <= 1 ? [u * a[1] + v * b[1] + (1 - u - v) * c[1]] : [];
-      });
-  };
-  const [top, back] = [plate('TopPlate'), plate('BackPlate')];
+  const [top, back] = [surfacesOf(model, 'TopPlate'), surfacesOf(model, 'BackPlate')];
   return ([x, y, z]: Point) => {
     const [front, rear] = [top(x, z), back(x, z)];
     return front.length && rear.length ? Math.min(y - Math.min(...front), Math.max(...rear) - y) : -Infinity;
+  };
+}
+
+/** 목 뒤의 겉면에서 뒤로 떨어진 거리(첼로 좌표, mm)를 재는 함수를 만든다. 파고들었으면 음수, 목 둘레 밖이면 Infinity다. */
+export function openNeck(model: Object3D) {
+  const neck = surfacesOf(model, 'Neck');
+  return ([x, y, z]: Point) => {
+    const faces = neck(x, z);
+    return faces.length ? y - Math.max(...faces) : Infinity;
   };
 }
 
