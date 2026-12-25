@@ -61,7 +61,7 @@ export const CHAPTERS: readonly ChapterMeta[] = [
     id: 'extensions',
     title: '앞벌림 · 뒤벌림',
     lead: '손 모양을 조금 넓혀서 온음을 만드는 방법이에요.',
-    tryIt: { label: '포지션 트레이너 열기', tab: 'more' },
+    tryIt: { label: '음계 탭의 벌림 보기', tab: 'scales' },
   },
   {
     id: 'same-pitch',

@@ -31,12 +31,12 @@ import {
   scientificPitch,
 } from '../../../lib/celloData';
 import { HAND_3D_DOWNLOAD_MB, handFingerSummary, handOptions, handPlaceLabel } from '../../../lib/hands';
-import { PIECES } from '../../../lib/pieces';
+import { PIECES, PIECE_GROUPS, type Piece } from '../../../lib/pieces';
 import { buildQuizQuestion } from '../../../lib/practice';
 import { createFingerboardGeometry, placeMarkers } from '../../fingerboard/geometry';
 import type { MarkerOptions } from '../../fingerboard/types';
 import { planPiece } from '../../performance/score';
-import { BOW_LABELS, placeText } from '../../scales/noteText';
+import { BOW_LABELS, beatText, placeText, shortPlace } from '../../scales/noteText';
 import { Txt } from '../../rulebook/figures/svg';
 import { Ico, IcoC, PillBtn, TxtB } from './kit';
 import { B3_INFO, BOARD, DEFAULT_OPTIONS, SCALES_BOARD_Y, wrapText } from './layout';
@@ -700,24 +700,71 @@ export function BowMark({ x, y, size = 15, down }: { x: number; y: number; size?
 }
 
 /** 음계 탭의 "지금 켜는 음" 줄. y는 줄의 윗변이다. */
-export function NowStrip({ y, scaleIndex = 0, step = 0 }: { y: number; scaleIndex?: number; step?: number }) {
-  const plan = planPiece(PIECES[scaleIndex]);
+export function NowStrip({ y, piece = PIECES[0], step = 0 }: { y: number; piece?: Piece; step?: number }) {
+  const plan = planPiece(piece);
   const note = plan[step];
+  const name = displayName(note.info.midi, 'solfegeFixed', { prefer: piece.prefer });
+  const left = name.length > 1 ? 106 : 86;
+  const timed = plan.some(({ beats }) => beats !== 1);
   return (
     <g>
-      <Txt x={62} y={y + 35} size={40} weight={800} tone="acc">
-        {displayName(note.info.midi, 'solfegeFixed')}
+      <Txt x={(31 + left - 10) / 2} y={y + 33} size={33} weight={800} tone="acc">
+        {name}
       </Txt>
-      <Txt x={107} y={y + 16} size={15.5} anchor="start" weight={800}>
+      <Txt x={left} y={y + 16} size={14.8} anchor="start" weight={800}>
         {placeText(note)}
       </Txt>
-      <BowMark x={107} y={y + 25} down={note.bow === 'down'} />
-      <Txt x={129} y={y + 37} size={14} anchor="start" tone="dim" weight={700}>
-        {BOW_LABELS[note.bow]}
+      <BowMark x={left} y={y + 24} down={note.bow === 'down'} />
+      <Txt x={left + 22} y={y + 36} size={13.6} anchor="start" tone="dim" weight={700}>
+        {BOW_LABELS[note.bow] + (timed ? ` · ${beatText(note.beats)}` : '')}
       </Txt>
       <Txt x={329} y={y + 13} size={12.5} anchor="end" tone="dim" weight={600}>
         {`${step + 1} / ${plan.length}`}
       </Txt>
+    </g>
+  );
+}
+
+/** 노래의 계이름 악보(한 줄에 두 마디). 칸의 너비가 음의 길이다. rows는 보여 줄 줄 수. */
+export function ScoreMock({ y, piece, active, rows }: { y: number; piece: Piece; active: number; rows: number }) {
+  const plan = planPiece(piece);
+  const unit = 14.5; // 반 박의 너비
+  const bars = piece.bars.slice(0, rows * 2);
+  return (
+    <g>
+      {bars.map((bar, i) => {
+        const [x, top] = [31 + (i % 2) * 153, y + Math.floor(i / 2) * 53];
+        const first = piece.bars.slice(0, i).flat().length;
+        return (
+          <g key={first}>
+            <rect x={x} y={top} width={2} height={48} className="fl c-acc" opacity={0.5} />
+            {bar.map(({ beats }, k) => {
+              const note = plan[first + k];
+              const before = bar.slice(0, k).reduce((sum, { beats: length }) => sum + length * 2, 0);
+              const left = x + 8 + before * (unit + 3);
+              const width = beats * 2 * (unit + 3) - 3;
+              return (
+                <g key={first + k}>
+                  <rect
+                    x={left}
+                    y={top}
+                    width={width}
+                    height={48}
+                    rx={7}
+                    className={first + k === active ? 'm-active' : 'm-btn'}
+                  />
+                  <Txt x={left + width / 2} y={top + 21} size={14} weight={800}>
+                    {displayName(note.info.midi, 'solfegeFixed', { prefer: piece.prefer })}
+                  </Txt>
+                  <Txt x={left + width / 2} y={top + 36} size={10.4} tone="dim" weight={500}>
+                    {shortPlace(note)}
+                  </Txt>
+                </g>
+              );
+            })}
+          </g>
+        );
+      })}
     </g>
   );
 }
@@ -749,65 +796,74 @@ export function Transport({ y, playing = false }: { y: number; playing?: boolean
 
 /** 음계 탭. step을 주면 그 음을 켜는 중이고, 단계 칸과 지판의 자리가 함께 켜진다. */
 export function ScalesScreen({
-  scaleIndex = 0,
   bpm = 76,
   step = null,
   playing = false,
   bare = false,
 }: {
-  scaleIndex?: number;
   bpm?: number;
   step?: number | null;
   playing?: boolean;
   bare?: boolean;
 }) {
-  const scale = PIECES[scaleIndex];
+  const [scale] = PIECES;
   const notes = planPiece(scale, DEFAULT_OPTIONS).map(({ info }) => info);
   const placeOf = ({ string, semitone }: NoteInfo) => markerId(string.id, semitone);
   const t = (bpm - 48) / (132 - 48);
   return (
     <g>
       <HeaderBar />
-      <HeroCard h={108}>
-        <text x={30} y={101} fontSize={19} className="tx c-ink m-serif">
-          음계 따라 연주
+      <HeroCard y={64} h={86}>
+        <text x={31} y={101} fontSize={19} className="tx c-ink m-serif">
+          음계와 노래 따라 연주
         </text>
-        <Txt x={30} y={128} size={13} anchor="start" tone="dim" weight={500}>
-          1포지션 친화 운지 0·1·3·4 패턴으로 다·사·라
-        </Txt>
-        <Txt x={30} y={148} size={13} anchor="start" tone="dim" weight={500}>
-          장조를 익힙니다.
+        <Txt x={31} y={126} size={14.5} anchor="start" tone="dim" weight={500}>
+          두 손을 보며 음계와 쉬운 노래를 켜요.
         </Txt>
       </HeroCard>
-      <rect x={14} y={187} width={332} height={274} rx={8} className="m-card" />
-      <Txt x={31} y={220} size={14} anchor="start" tone="dim" weight={800}>
-        음계
-      </Txt>
-      <Txt x={35} y={261} size={15.5} anchor="start" weight={800}>
+      <rect x={14} y={164} width={332} height={333} rx={8} className="m-card" />
+      {PIECE_GROUPS.map(({ id, label }, index) => {
+        const x = 31 + index * 76;
+        const lines = label.length > 4 ? label.split(' ') : [label];
+        return (
+          <g key={id}>
+            <rect x={x} y={181} width={70} height={46} rx={8} className={index === 0 ? 'm-active' : 'm-btn'} />
+            {lines.map((line, k) => (
+              <Txt key={line} x={x + 35} y={208.5 + (k - (lines.length - 1) / 2) * 16} size={13.4} weight={800}>
+                {line}
+              </Txt>
+            ))}
+          </g>
+        );
+      })}
+      <Txt x={35} y={265} size={15.5} anchor="start" weight={800}>
         {scale.name}
       </Txt>
-      <Ico icon={ChevronDown} x={312} y={247} size={18} />
-      <Txt x={31} y={304} size={14} anchor="start" tone="dim" weight={800}>
+      <Ico icon={ChevronDown} x={312} y={251} size={18} />
+      <Txt x={31} y={308} size={13.2} anchor="start" tone="dim" weight={500}>
+        {scale.hint}
+      </Txt>
+      <Txt x={31} y={342} size={14} anchor="start" tone="dim" weight={800}>
         {`템포 ${bpm}`}
       </Txt>
-      <rect x={32} y={324} width={296} height={9} rx={4.5} className="m-track" />
-      <rect x={32} y={324} width={296 * t} height={9} rx={4.5} className="m-gold" />
-      <circle cx={32 + 296 * t} cy={328.5} r={8} className="m-gold" />
-      <PillBtn x={31} y={348} w={83} h={44} label="느리게 ½" size={13.6} />
-      <PillBtn x={122} y={348} w={55} h={44} label="반복" size={13.6} />
-      <rect x={133} y={400} width={196} height={44} rx={22} className="m-btn" />
-      <Ico icon={Box} x={147} y={414} size={16} tone="acc" />
-      <TxtB x={242} y={427} size={13.2} weight={800} tone="acc">
+      <rect x={32} y={360} width={296} height={9} rx={4.5} className="m-track" />
+      <rect x={32} y={360} width={296 * t} height={9} rx={4.5} className="m-gold" />
+      <circle cx={32 + 296 * t} cy={364.5} r={8} className="m-gold" />
+      <PillBtn x={31} y={384} w={83} h={44} label="느리게 ½" size={13.6} />
+      <PillBtn x={122} y={384} w={55} h={44} label="반복" size={13.6} />
+      <rect x={133} y={436} width={196} height={44} rx={22} className="m-btn" />
+      <Ico icon={Box} x={147} y={450} size={16} tone="acc" />
+      <TxtB x={242} y={463} size={13.2} weight={800} tone="acc">
         {`양손 3D로 보기 · 약 ${HAND_3D_DOWNLOAD_MB}MB`}
       </TxtB>
 
-      <rect x={14} y={475} width={332} height={133} rx={8} className="m-card" />
-      <NowStrip y={490} scaleIndex={scaleIndex} step={step ?? 0} />
-      <Transport y={544} playing={playing} />
+      <rect x={14} y={511} width={332} height={131} rx={8} className="m-card" />
+      <NowStrip y={526} step={step ?? 0} />
+      <Transport y={579} playing={playing} />
 
       {notes.map((note, index) => {
         const x = 14 + (index % 4) * 85;
-        const y = 621 + Math.floor(index / 4) * 82;
+        const y = 656 + Math.floor(index / 4) * 82;
         return (
           <g key={placeOf(note)}>
             <rect x={x} y={y} width={77} height={74} rx={8} className={index === step ? 'm-active' : 'm-card'} />
