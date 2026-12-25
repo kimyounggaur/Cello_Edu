@@ -2,7 +2,7 @@
  * 손 모양 에셋(왼손 운지 그림, 3D 모델)을 찾는 규칙.
  *
  * 에셋 id는 `{현}-{포지션}-{손가락}` — celloData의 NoteInfo(string.id, position.id, finger)에서 그대로 만들어진다.
- * 예) A현 1포지션 2번 손가락 = `A-p1-2`, D현 개방현 = `D-open-0`.
+ * 예) A현 1포지션 2번 손가락 = `A-p1-2`, D현 개방현 = `D-open-0`. 벌린 손은 `D-p1f-2`처럼 적고, 그림 없이 3D로만 보여 준다.
  * 매니페스트(src/data/hands/manifest.json)는 앱 번들에 넣지 않는다. 규칙은 hands.test.ts가 매니페스트와 대조해 보장한다.
  */
 import { HANDS_IMAGE_VERSION, HANDS_MODEL_VERSION } from '../data/hands/assetVersion.generated';
@@ -11,6 +11,8 @@ import {
   type Finger,
   type FingeringFinger,
   type NoteInfo,
+  STRETCH_MARKS,
+  STRETCH_NAMES,
   type StringId,
   openPlacementsForPc,
   placementToNoteInfo,
@@ -35,9 +37,17 @@ export const FINGER_NAMES: Record<Finger, string> = { 1: '검지', 2: '중지', 
 
 const FINGERS: readonly Finger[] = [1, 2, 3, 4];
 
-export function handAssetId(info: Pick<NoteInfo, 'string' | 'position' | 'finger'>): HandAssetId {
-  return `${info.string.id}-${info.position.id}-${info.finger}`;
+export function handAssetId({
+  string,
+  position,
+  finger,
+  stretch,
+}: Pick<NoteInfo, 'string' | 'position' | 'finger' | 'stretch'>): HandAssetId {
+  return `${string.id}-${position.id}${stretch ? STRETCH_MARKS[stretch] : ''}-${finger}`;
 }
+
+/** 손 모양 그림이 있는 운지인가. 벌린 손은 그림이 없어 3D로만 보여 준다. */
+export const hasHandImage = ({ stretch }: Pick<NoteInfo, 'stretch'>) => stretch === undefined;
 
 export function handImageUrl(view: HandImageView, id: HandAssetId): string {
   return `/hands/${view}/${id}.webp?v=${HANDS_IMAGE_VERSION}`;
@@ -77,10 +87,14 @@ export function handFingerSummary(finger: FingeringFinger): { pressing: string; 
   };
 }
 
+/** "1포지션", 벌린 손은 "1포지션 앞벌림" */
+const shapeName = ({ position, stretch }: Pick<NoteInfo, 'position' | 'stretch'>) =>
+  stretch ? `${position.ko} ${STRETCH_NAMES[stretch]}` : position.ko;
+
 /** "A현 1포지션 2번 손가락(중지) 자리", 개방현은 "A현 개방현". */
-export function handPlaceLabel(info: Pick<NoteInfo, 'string' | 'position' | 'finger'>): string {
+export function handPlaceLabel(info: Pick<NoteInfo, 'string' | 'position' | 'finger' | 'stretch'>): string {
   if (info.finger === 0) return `${info.string.ko} 개방현`;
-  return `${info.string.ko} ${info.position.ko} ${info.finger}번 손가락(${FINGER_NAMES[info.finger]}) 자리`;
+  return `${info.string.ko} ${shapeName(info)} ${info.finger}번 손가락(${FINGER_NAMES[info.finger]}) 자리`;
 }
 
 /** 손 모양 그림의 대체 텍스트(스크린리더용). 손가락 상태는 화면의 글이 따로 읽어 주므로 그림만 설명한다. */
@@ -103,7 +117,7 @@ export interface HandOption {
 }
 
 const shortLabel = (info: NoteInfo) =>
-  info.finger === 0 ? `${info.string.ko} 개방현` : `${info.string.ko} ${info.position.ko} ${info.finger}번`;
+  info.finger === 0 ? `${info.string.ko} 개방현` : `${info.string.ko} ${shapeName(info)} ${info.finger}번`;
 
 /**
  * 같은 소리(MIDI)를 내는 모든 운지. 첫 번째가 시트가 보여 주는 기본 운지이고, 나머지는 현·포지션이 다른 대안이다.

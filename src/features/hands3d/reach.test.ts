@@ -3,8 +3,8 @@ import { MOTION } from '../performance/timeline';
 import { type HandsSpot, carryBow, landing, moveSeconds, reachAt } from './reach';
 
 type Lifts = HandsSpot['left']['lifts'];
-const at = (string: number, place: number, lifts: Lifts = [1, 1, 1, 1]): HandsSpot => ({
-  left: { position: 'p1', string, lifts },
+const at = (string: number, place: number, lifts: Lifts = [1, 1, 1, 1], first = 2, stretch = 0): HandsSpot => ({
+  left: { string, first, stretch, lifts },
   bow: { string, place, hop: 0 },
   arm: { string, place },
 });
@@ -33,6 +33,8 @@ test('moveSeconds: 멀수록 오래 걸린다', () => {
   expect(moveSeconds(at(0, 0.2), at(1, 0.2))).toBe(beside);
   expect(moveSeconds(at(0, 0.2), at(3, 0.2))).toBe(far);
   expect(moveSeconds(at(0, 0.8), at(0, 0.2))).toBe(far);
+  expect(moveSeconds(at(0, 0.2), at(0, 0.2, [1, 1, 1, 1], 2, 1))).toBe(beside); // 손을 벌린다
+  expect(moveSeconds(at(0, 0.2), at(0, 0.2, [1, 1, 1, 1], 7))).toBe(far); // I포지션에서 IV포지션으로
 });
 
 describe('reachAt', () => {
@@ -47,12 +49,20 @@ describe('reachAt', () => {
     expect(go(from, goal, total)).toEqual(goal);
   });
 
-  test('손을 옆 현으로 옮기는 동안에는 손가락이 모두 떠 있다', () => {
-    const [from, goal] = [at(0, 0.2, [0, 0, 0, 0]), at(3, 0.2, [0, 0, 0, 0])];
+  test('손을 다른 현이나 다른 포지션으로 옮기는 동안에는 손가락이 모두 떠 있다', () => {
+    const [from, goal] = [at(0, 0.2, [0, 0, 0, 0]), at(3, 0.2, [0, 0, 0, 0], 7)];
     for (const x of steps) {
-      const { string, lifts } = go(from, goal, x * total).left;
+      const { string, first, lifts } = go(from, goal, x * total).left;
+      expect((first - 2) / 5).toBeCloseTo(string / 3, 9); // 현과 포지션을 함께 옮긴다
       if (string > 0.1 && string < 2.9) for (const lift of lifts) expect(lift, `${string}`).toBeGreaterThan(0.45);
     }
+  });
+
+  test('손을 벌리러 갈 때도 손가락을 들고 간다', () => {
+    const [from, goal] = [at(0, 0.2, [0, 0, 1, 1]), at(0, 0.2, [0, 0, 1, 1], 2, 1)];
+    const middle = go(from, goal, total / 2).left;
+    expect(middle.stretch).toBeGreaterThan(0.4);
+    expect(Math.min(...middle.lifts)).toBeGreaterThan(0.9);
   });
 
   test('이미 누르고 있는 손가락은 떼지 않고 간다. 짚는 모습을 보여 줄 때는 들었다가 내린다', () => {

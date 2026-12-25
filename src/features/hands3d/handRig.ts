@@ -5,16 +5,16 @@
  * 두 손의 상태는 몇 개의 숫자(HandsSpot)로만 다룬다. 자세를 섞는 일은 모두 그 숫자에서 하므로 손끝과 활의 접촉이 깨지지 않는다.
  */
 import { type Material, type Mesh, type Object3D, Skeleton, type SkinnedMesh, Sphere, Vector3 } from 'three';
-import type { PositionId, StringId } from '../../lib/celloData';
+import type { StringId } from '../../lib/celloData';
 import type { Pose } from '../performance/player';
 import type { PlannedNote } from '../performance/score';
-import type { HandsState } from '../performance/timeline';
+import { type HandsState, TOUCH } from '../performance/timeline';
 import { createBow } from './bowModel';
 import { type BowSpot, armAt, bowSpotOf, placeBow } from './bowPath';
-import { STRING_IDS, pointToGltf, stringBends } from './celloGeometry';
+import { STRING_IDS, pointToGltf, stopsOf, stringBends } from './celloGeometry';
 import { type ShapeDriver, createHandBones } from './handBones';
-import { type LeftSpot, createLeftHand, frameOf, parseGrip } from './leftHand';
-import { type HandsSpot, landing, moveSeconds, reachAt } from './reach';
+import { type LeftSpot, createLeftHand, placeOf } from './leftHand';
+import { type HandsSpot, carryHand, landing, moveSeconds, reachAt } from './reach';
 import { createRightHand } from './rightHand';
 import { type SleevePath, createSleeve } from './sleeve';
 import type { Anchor } from './views';
@@ -29,33 +29,19 @@ const GRIP_CENTER = new Vector3(0.055, 0.02, 0);
 /** 현이 꺾이는 점들. 모델의 노드 이름 `String_X_…` */
 const BEND_NODES = ['Stop1', 'Stop2', 'Stop3', 'Stop4', 'Start'];
 
-/** finger번까지 눌렀을 때 현이 꺾이는 점 다섯(3D 좌표). 장면마다 다시 셈하지 않게 모아 둔다. */
-const bends = new Map<string, Vector3[]>();
-function bendsOf(id: StringId, position: PositionId, finger: number) {
-  const key = `${id}-${position}-${finger}`;
-  let points = bends.get(key);
-  if (!points) {
-    points = stringBends(id, position, finger).map((point) => new Vector3(...pointToGltf(point)));
-    bends.set(key, points);
-  }
-  return points;
-}
-
 const armOf = ({ string, place }: BowSpot) => ({ string, place });
 
 /** 연주 시간표의 상태 → 두 손이 있는 곳 */
 export function spotOf({ grip, lifts, bow, arm }: HandsState): HandsSpot {
-  const [from, to] = [parseGrip(grip.from), parseGrip(grip.to)];
-  // 포지션이 다른 두 틀 사이를 옮기는 길은 아직 풀지 않았다(지금의 음계는 모두 1포지션이다).
-  const string = from.position === to.position ? from.string + (to.string - from.string) * grip.travel : to.string;
-  return { left: { position: to.position, string, lifts }, bow: bowSpotOf(bow), arm: armOf(bowSpotOf(arm)) };
+  const left = { ...carryHand(placeOf(grip.from), placeOf(grip.to), grip.travel), lifts };
+  return { left, bow: bowSpotOf(bow), arm: armOf(bowSpotOf(arm)) };
 }
 
 /** 음 하나의 정지 자세: 손가락은 누르고 활은 한가운데를 댄 모습 */
-export function stillSpot({ info, grip }: PlannedNote): HandsSpot {
+export function stillSpot({ info, grip, pressed }: PlannedNote): HandsSpot {
   const bow = { string: STRING_IDS.indexOf(info.string.id), place: 0.5, hop: 0 };
-  const lifts = [1, 2, 3, 4].map((finger) => Number(finger > info.finger)) as LeftSpot['lifts'];
-  return { left: { ...parseGrip(grip), lifts }, bow, arm: armOf(bow) };
+  const lifts = [1, 2, 3, 4].map((finger) => Number(finger > pressed)) as LeftSpot['lifts'];
+  return { left: { ...placeOf(grip), lifts }, bow, arm: armOf(bow) };
 }
 
 export const skinnedMeshIn = (root: Object3D) => {
@@ -141,15 +127,19 @@ export function createHandRig(model: Object3D) {
     .map(({ sounding }) => sounding.material as Material)
     .find(({ name }) => name === GLOWING_MATERIAL);
   if (!glowing) throw new Error('3D 모델에 금빛 현의 재질이 없어요');
+  const goal = new Vector3();
   /** 현은 손끝이 내려온 만큼 눌린다. 손이 옆 현으로 옮겨 가는 동안에는 펴져 있다. */
-  const press = ({ string, position, lifts }: LeftSpot) => {
+  const press = (left: LeftSpot) => {
     strings.forEach(({ id, points }, i) => {
-      points.forEach((point, j) => point.position.copy(bendsOf(id, position, 0)[j]));
-      if (Math.abs(string - i) > 0.02) return;
-      const { touch } = frameOf(i, position);
-      lifts.forEach((lift, f) => {
-        const push = 1 - lift / touch[f];
-        if (push > 0) points.forEach((point, j) => point.position.lerp(bendsOf(id, position, f + 1)[j], push));
+      const stops = stopsOf(id, left);
+      const bend = (finger: number, share: number) =>
+        stringBends(id, stops, finger).forEach((point, j) =>
+          points[j].position.lerp(goal.set(...pointToGltf(point)), share),
+        );
+      bend(0, 1);
+      if (Math.abs(left.string - i) > 0.02) return;
+      left.lifts.forEach((lift, f) => {
+        if (lift < TOUCH) bend(f + 1, 1 - lift / TOUCH);
       });
     });
   };
@@ -207,7 +197,8 @@ export function createHandRig(model: Object3D) {
     /** 활을 잡은 손의 자리와, 활이 현을 축으로 기운 각도. 손을 가까이 보는 시점이 여기에 붙는다. */
     grip(): Anchor {
       const { elements } = bow.matrixWorld;
-      return { point: GRIP_CENTER.clone().applyMatrix4(bow.matrixWorld), lean: Math.atan2(-elements[2], elements[0]) };
+      const lean = Math.atan2(-elements[2], elements[0]);
+      return { point: GRIP_CENTER.clone().applyMatrix4(bow.matrixWorld), lean, spread: 0 };
     },
 
     /** 음 하나의 정지 자세를 보여 준다. */

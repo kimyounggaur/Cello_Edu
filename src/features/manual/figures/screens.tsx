@@ -21,7 +21,6 @@ import { type ReactNode, useId } from 'react';
 import { type TabId, tabs } from '../../../app/tabs';
 import {
   type NoteInfo,
-  SCALES,
   STRINGS,
   POSITIONS,
   allPlacementsForPc,
@@ -32,10 +31,11 @@ import {
   scientificPitch,
 } from '../../../lib/celloData';
 import { HAND_3D_DOWNLOAD_MB, handFingerSummary, handOptions, handPlaceLabel } from '../../../lib/hands';
+import { PIECES } from '../../../lib/pieces';
 import { buildQuizQuestion } from '../../../lib/practice';
 import { createFingerboardGeometry, placeMarkers } from '../../fingerboard/geometry';
 import type { MarkerOptions } from '../../fingerboard/types';
-import { planScale, scaleNotes } from '../../performance/score';
+import { planPiece } from '../../performance/score';
 import { BOW_LABELS, placeText } from '../../scales/noteText';
 import { Txt } from '../../rulebook/figures/svg';
 import { Ico, IcoC, PillBtn, TxtB } from './kit';
@@ -701,7 +701,7 @@ export function BowMark({ x, y, size = 15, down }: { x: number; y: number; size?
 
 /** 음계 탭의 "지금 켜는 음" 줄. y는 줄의 윗변이다. */
 export function NowStrip({ y, scaleIndex = 0, step = 0 }: { y: number; scaleIndex?: number; step?: number }) {
-  const plan = planScale(SCALES[scaleIndex]);
+  const plan = planPiece(PIECES[scaleIndex]);
   const note = plan[step];
   return (
     <g>
@@ -761,8 +761,8 @@ export function ScalesScreen({
   playing?: boolean;
   bare?: boolean;
 }) {
-  const scale = SCALES[scaleIndex];
-  const notes = scaleNotes(scale, DEFAULT_OPTIONS);
+  const scale = PIECES[scaleIndex];
+  const notes = planPiece(scale, DEFAULT_OPTIONS).map(({ info }) => info);
   const placeOf = ({ string, semitone }: NoteInfo) => markerId(string.id, semitone);
   const t = (bpm - 48) / (132 - 48);
   return (

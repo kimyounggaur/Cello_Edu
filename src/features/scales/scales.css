@@ -2,6 +2,27 @@
  * 음계 탭. main.tsx가 tokens.css를 나중에 불러오므로, 겹치는 규칙은 .scales-page 접두로 우선순위를 높인다.
  */
 
+/* 무엇을 켤지: 음계 · 벌림 · 자리 옮기기 · 노래 */
+.scales-page .segmented {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.scales-page .segmented button {
+  min-height: 46px;
+  padding: 0 4px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 1.2;
+  word-break: keep-all;
+}
+
+.piece-hint {
+  margin: 0;
+  color: var(--dim);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
 .player-card {
   display: grid;
   gap: 12px;
@@ -53,6 +74,71 @@
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * 마디로 나눈 계이름 악보. 칸의 너비가 음의 길이다(--units는 한 마디의 반 박 수).
+ * 긴 노래도 지판까지 멀어지지 않게 다섯 줄 남짓만 보이고, 연주를 따라 스스로 넘어간다(PieceScore.tsx).
+ */
+.piece-score {
+  position: relative; /* 마디의 자리(offsetTop)를 이 상자에서 잰다 */
+  display: grid;
+  gap: 5px 8px;
+  max-height: 284px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.piece-score[data-roomy='true'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* 3D와 함께 볼 때는 지금 마디가 있는 한 줄만 */
+.piece-score[data-one-line='true'] {
+  max-height: 48px;
+}
+
+.piece-bar {
+  display: grid;
+  grid-template-columns: repeat(var(--units), minmax(0, 1fr));
+  gap: 3px;
+  padding-left: 6px;
+  border-left: 2px solid color-mix(in srgb, var(--brass) 45%, transparent);
+}
+
+.piece-note {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  border: 1px solid rgba(230, 203, 126, 0.24);
+  border-radius: 7px;
+  color: var(--ivory);
+  background: color-mix(in srgb, var(--panel2) 72%, transparent);
+  line-height: 1.25;
+}
+
+.piece-note strong {
+  font-size: 1rem;
+}
+
+.piece-note span {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--dim);
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
+.piece-note.active {
+  border-color: var(--brass-l);
+  background: color-mix(in srgb, var(--brass) 34%, var(--panel2));
+}
+
+:root[data-theme='light'] .piece-note.active {
+  border-color: var(--brass-d);
+}
+
 .transport {
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr) auto;
@@ -82,8 +168,45 @@
   color: var(--brass-d);
 }
 
+/*
+ * 좁은 폰: 자리 이름을 한 줄에 적어 음이 바뀔 때 아래의 무대가 밀리지 않게 하고,
+ * 보는 위치 칩 다섯 개도 한 줄에 놓아 무대와 재생 버튼이 한 화면에 들어오게 한다.
+ */
+@media (max-width: 380px) {
+  .now-playing {
+    gap: 10px;
+  }
+
+  .now-name {
+    min-width: 2ch;
+    font-size: 2.1rem;
+  }
+
+  .now-place {
+    font-size: 0.93rem;
+  }
+
+  .scales-page .hand-3d .chip-row {
+    gap: 6px;
+  }
+
+  .scales-page .hand-3d .chip {
+    padding: 0 10px;
+  }
+}
+
 /* 아주 좁은 화면(340px 이하): 위 막대가 두 줄이 되고, 재생 버튼 글자가 두 줄로 꺾이지 않게 단추를 줄인다. */
 @media (max-width: 340px) {
+  /* 여기서는 자리 이름이 두 줄이 되기도 한다. 높이를 미리 잡아 둔다. */
+  .now-playing {
+    gap: 8px;
+    min-height: 66px;
+  }
+
+  .now-name {
+    font-size: 1.8rem;
+  }
+
   .player-card {
     scroll-margin-top: 100px;
   }
@@ -106,6 +229,10 @@
 }
 
 @media (min-width: 760px) {
+  .piece-score {
+    max-height: 424px;
+  }
+
   .scales-page {
     grid-template-columns: minmax(0, 1.1fr) minmax(344px, 0.9fr);
     grid-template-rows: auto auto auto 1fr;

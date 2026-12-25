@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Play } from 'lucide-react';
-import type { NoteInfo } from '../../lib/celloData';
+import { type NoteInfo, STRETCH_NAMES } from '../../lib/celloData';
 import { playMidi } from '../../lib/audio';
 import { handAssetId } from '../../lib/hands';
 import { HandPanel } from './HandPanel';
@@ -26,6 +26,7 @@ function NoteSheetBody({ info, onClose }: { info: NoteInfo; onClose: () => void 
         <div>
           <p className="eyebrow">
             {info.string.ko} · {info.position.ko}
+            {info.stretch && ` · ${STRETCH_NAMES[info.stretch]}`}
           </p>
           <h2>{info.finger === 0 ? '개방현' : `${info.finger}번 손가락`}</h2>
           <p className="big-note">

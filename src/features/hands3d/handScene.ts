@@ -29,7 +29,6 @@ import type { PlannedNote } from '../performance/score';
 import { paintBow } from './bowModel';
 import { type HandRig, type SleeveReach, createHandRig } from './handRig';
 import { type LabelPane, createLabels } from './labels';
-import { parseGrip } from './leftHand';
 import { lightStage } from './light';
 import { createQuality } from './quality';
 import { type Shade, wearSkin } from './skin';
@@ -41,7 +40,7 @@ import {
   type View,
   carryView,
   fovFor,
-  positionAnchor,
+  leftAnchor,
   splitPanes,
   viewOf,
 } from './views';
@@ -269,10 +268,10 @@ export async function createHandScene(options: CreateHandSceneOptions): Promise<
     labels = letters;
     write = (pane) => letters.update(pane, rig.shown?.left.lifts ?? [1, 1, 1, 1], rig.glowing);
 
-    // 3) 시점 — 왼손 시점은 포지션을, 활 잡은 손의 시점은 활을 따라다닌다.
+    // 3) 시점 — 왼손 시점은 손이 오가는 자리들을 모두 담고, 활 잡은 손의 시점은 활을 따라다닌다.
     let { plan } = options;
     const anchorOf = (name: HandCameraName): Anchor => {
-      if (name === 'left' || name === 'both') return positionAnchor(parseGrip(plan[0].grip).position);
+      if (name === 'left' || name === 'both') return leftAnchor(plan.map(({ grip }) => grip));
       return name === 'right' && framing === 'still' ? rig.grip() : FIXED;
     };
     let anchor = FIXED;
@@ -285,9 +284,11 @@ export async function createHandScene(options: CreateHandSceneOptions): Promise<
     const follow = () => {
       if (cameraName === 'both' || !controls) return;
       const next = anchorOf(cameraName);
-      if (next.point.equals(anchor.point) && next.lean === anchor.lean) return;
+      if (next.point.equals(anchor.point) && next.lean === anchor.lean && next.spread === anchor.spread) return;
       carryView([camera.position, controls.target], anchor, next);
       anchor = next;
+      framed = viewNamed(cameraName);
+      aim(camera, framed, width / height);
       controls.update();
     };
     /** 자세가 바뀐 뒤마다: 피부의 그늘과 시점을 맞추고, 그림자를 다시 그리게 한다. */

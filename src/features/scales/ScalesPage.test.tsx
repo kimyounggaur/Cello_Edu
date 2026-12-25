@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import App from '../../app/App';
 import { useSettings } from '../../store/useSettings';
+import { PIECES, PIECE_GROUPS } from '../../lib/pieces';
 import type { PlannedNote } from '../performance/score';
 
 // 3D 장면(three.js·WebGL)은 가짜로 바꾸고, 화면이 장면에 무엇을 시키는지만 본다.
@@ -172,6 +173,98 @@ describe('연주', () => {
     await run(1.5);
     expect(screen.getByText(/지금은 무음이에요/)).toBeInTheDocument();
     expect(activeStep()).toBe(2);
+  });
+});
+
+describe('벌림 · 자리 옮기기 · 노래', () => {
+  const choose = (group: string, name?: string) => {
+    fireEvent.click(within(screen.getByRole('group', { name: '무엇을 켤지' })).getByRole('button', { name: group }));
+    const select = screen.getByLabelText(group, { selector: 'select' });
+    if (name) fireEvent.change(select, { target: { value: PIECES.find((piece) => piece.name === name)!.id } });
+    return select;
+  };
+  const score = () => screen.getByRole('group', { name: '계이름 악보' });
+  const notes = () => within(score()).getAllByRole('button');
+  const names = () => notes().map((note) => note.querySelector('strong')?.textContent);
+
+  test('묶음을 고르면 그 묶음의 첫 곡과 설명이 나오고, 음계 단계 칸 대신 악보가 나온다', () => {
+    openScales();
+    expect(screen.queryByRole('group', { name: '계이름 악보' })).not.toBeInTheDocument();
+    for (const { id, label } of PIECE_GROUPS.slice(1)) {
+      const pieces = PIECES.filter(({ group }) => group === id);
+      const select = choose(label);
+      expect([...select.querySelectorAll('option')].map((option) => option.textContent)).toEqual(
+        pieces.map(({ name }) => name),
+      );
+      expect(screen.getByText(pieces[0].hint)).toBeInTheDocument();
+      expect(notes()).toHaveLength(pieces[0].bars.flat().length);
+      expect(screen.queryByLabelText('음계 단계')).not.toBeInTheDocument();
+    }
+    choose('음계');
+    expect(steps()).toHaveLength(8);
+  });
+
+  test('악보의 칸을 누르면 그 음만 켜고, 자리와 길이를 알려 준다', async () => {
+    const { container } = openScales();
+    choose('노래', '환희의 송가');
+    fireEvent.click(notes()[12]);
+    await waitFor(() => expect(player()).toHaveTextContent('파♯D현 · 3번 손가락(약지)내림활 · 한 박 반13 / 62'));
+    expect(notes()[12]).toHaveAccessibleName('13번째 파♯, D현 · 3번 손가락(약지), 한 박 반');
+    expect(notes()[12]).toHaveAttribute('aria-current', 'step');
+    expect(litMarkers(container)).toEqual(['D현 3번 손가락 · F#3 · 파♯']);
+  });
+
+  test('이동도로 읽으면 곡의 으뜸음이 도가 된다. 도레미로 볼 때는 그 방법을 알려 준다', () => {
+    openScales();
+    choose('노래', '비행기');
+    expect(names().slice(0, 7).join(' ')).toBe('파♯ 미 레 미 파♯ 파♯ 파♯');
+    expect(screen.getByText(/이동도로 바꾸면 “미 레 도 레…”처럼/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('라벨 표시 방식', { selector: 'select' }), {
+      target: { value: 'solfegeMovable' },
+    });
+    expect(names().slice(0, 7).join(' ')).toBe('미 레 도 레 미 미 미');
+    expect(screen.queryByText(/이동도로 바꾸면/)).not.toBeInTheDocument();
+  });
+
+  test('표기는 조표를 따른다: 내림나장조는 ♭, 라장조는 ♯', () => {
+    useSettings.setState({ accidental: 'sharp' });
+    openScales();
+    choose('벌림', '내림나장조 (B♭ Major) · 1옥타브 · 뒤벌림');
+    expect(names()).toEqual(['시♭', '도', '레', '미♭', '파', '솔', '라', '시♭']);
+    useSettings.setState({ accidental: 'flat' });
+    choose('벌림', '라장조 (D Major) · 2옥타브 · 앞벌림');
+    expect(names().slice(0, 7)).toEqual(['레', '미', '파♯', '솔', '라', '시', '도♯']);
+  });
+
+  test('같은 자리를 두 손가락으로 짚는 곡에서, 지판의 번호는 지금 켜는 손가락을 따른다', async () => {
+    const { container } = openScales();
+    choose('벌림'); // D1 D3 D4 | D1 D2f D4f …
+    fireEvent.click(notes()[1]);
+    await waitFor(() => expect(litMarkers(container)).toEqual(['D현 3번 손가락 · F#3 · 파♯']));
+    fireEvent.click(notes()[4]);
+    await waitFor(() => expect(litMarkers(container)).toEqual(['D현 앞벌림 2번 손가락 · F#3 · 파♯']));
+    expect(player()).toHaveTextContent('D현 · 앞벌림 2번(중지)');
+  });
+
+  test('벌린 자리의 동그라미를 누르면 시트가 벌린 손으로 열린다. 제자리에 남는 손가락은 닫힌 손의 운지다', () => {
+    openScales();
+    choose('벌림', '라장조 (D Major) · 2옥타브 · 앞벌림');
+    fireEvent.click(button('C현 앞벌림 2번 손가락 · E2 · 미'));
+    const sheet = screen.getByLabelText('선택한 음 상세 정보');
+    expect(sheet).toHaveTextContent('C현 · 1포지션 · 앞벌림');
+    expect(within(sheet).queryByRole('img', { name: /모양/ })).not.toBeInTheDocument();
+    fireEvent.click(button('C현 1번 손가락 · D2 · 레'));
+    expect(
+      within(sheet).getByRole('img', { name: 'C현 1포지션 1번 손가락(검지) 자리의 왼손 모양' }),
+    ).toBeInTheDocument();
+  });
+
+  test('자리 옮기기에서는 지판이 IV포지션까지 보인다', () => {
+    openScales();
+    expect(screen.queryByRole('button', { name: /^A현 .*G4/ })).not.toBeInTheDocument();
+    choose('자리 옮기기');
+    expect(button('A현 4번 손가락 · G4 · 솔')).toBeInTheDocument();
+    expect(notes()[1]).toHaveTextContent('미A현 IV 1');
   });
 });
 

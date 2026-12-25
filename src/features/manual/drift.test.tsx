@@ -6,13 +6,14 @@ import { SCALES, fingerboardMarkers, freqOfMidi } from '../../lib/celloData';
 import { handModelUrl } from '../../lib/hands';
 import { vibrate } from '../../lib/haptics';
 import audioSource from '../../lib/audio.ts?raw';
+import { PIECES } from '../../lib/pieces';
 import { buildQuizQuestion, evaluatePlacementAnswer } from '../../lib/practice';
 import { useSettings } from '../../store/useSettings';
 import App from '../../app/App';
 import finderSource from '../finder/FinderPage.tsx?raw';
 import moreSource from '../more/MorePage.tsx?raw';
 import viewerSource from '../note-sheet/HandViewer3D.tsx?raw';
-import { planScale } from '../performance/score';
+import { planPiece } from '../performance/score';
 import scalesSource from '../scales/ScalesPage.tsx?raw';
 import {
   BOARD_MARKER_COUNT,
@@ -101,8 +102,8 @@ describe('설정과 슬라이더', () => {
   });
 
   test('음계는 한 옥타브 여덟 음이고, 첫 음은 내림활이다', () => {
-    for (const scale of SCALES) {
-      const plan = planScale(scale);
+    for (const scale of PIECES.slice(0, SCALES.length)) {
+      const plan = planPiece(scale);
       expect(plan).toHaveLength(SCALE_NOTES);
       expect(plan.map((note) => note.bow)).toEqual(['down', 'up', 'down', 'up', 'down', 'up', 'down', 'up']);
     }

@@ -1,13 +1,14 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { POSITIONS, type PositionId, SCALES } from '../../lib/celloData';
+import { POSITIONS } from '../../lib/celloData';
+import { PIECES } from '../../lib/pieces';
+import { cuesIn, handsIn } from '../../test/cues';
 import { openHandModel } from '../../test/handModel';
-import { planScale } from '../performance/score';
-import { handsAt } from '../performance/timeline';
 import { STRING_IDS, openStringAt, pointToGltf } from './celloGeometry';
 import { FINGERS } from './handBones';
 import { type HandRig, createHandRig } from './handRig';
-import { FIXED, type View, carryView, fovFor, positionAnchor, splitPanes, viewOf } from './views';
+import { placeOf } from './leftHand';
+import { FIXED, type View, carryView, fovFor, leftAnchor, splitPanes, viewOf } from './views';
 
 describe('splitPanes', () => {
   test.each([
@@ -58,42 +59,52 @@ describe('시점', () => {
   });
   const tips = () => FINGERS.map((finger) => rig.left.where(`${finger}-finger-tip`));
 
-  test('음계를 켜는 왼손의 손끝과 활을 쥔 손이 어떤 화면 비율에서도 늘 자기 칸 안에 있다', () => {
-    for (const scale of SCALES) {
-      const cues = planScale(scale).map((note, start) => ({ note, start, end: start + 1 }));
-      for (let beat = -0.5; beat < cues.length; beat += 0.2) {
-        rig.perform({ state: handsAt(cues, beat, 0.8) });
-        for (const aspect of ASPECTS) {
-          for (const tip of tips()) {
-            expect(onScreen(tip, viewOf('leftPane'), aspect).edge).toBeLessThan(0.95);
-            expect(onScreen(tip, viewOf('left'), aspect).edge).toBeLessThan(0.95);
-          }
-          expect(onScreen(rig.grip().point, viewOf('bow'), aspect).edge).toBeLessThan(0.95);
-          expect(onScreen(rig.right.where('wrist'), viewOf('bow'), aspect).edge).toBeLessThan(1);
-        }
+  test.each(PIECES)('$name: 왼손의 손끝과 활을 쥔 손이 어떤 화면 비율에서도 늘 자기 칸 안에 있다', (piece) => {
+    const cues = cuesIn(piece, 0.8);
+    const anchor = leftAnchor(cues.map(({ note }) => note.grip));
+    const [left, leftPane, bow] = [viewOf('left', anchor), viewOf('leftPane', anchor), viewOf('bow')];
+    const most = { tips: 0, grip: 0, wrist: 0 };
+    for (let beat = -0.5; beat < cues[cues.length - 1].end; beat += 0.2) {
+      rig.perform({ state: handsIn(cues, beat, 0.8) });
+      for (const aspect of ASPECTS) {
+        const edges = tips().flatMap((tip) => [left, leftPane].map((view) => onScreen(tip, view, aspect).edge));
+        most.tips = Math.max(most.tips, ...edges);
+        most.grip = Math.max(most.grip, onScreen(rig.grip().point, bow, aspect).edge);
+        most.wrist = Math.max(most.wrist, onScreen(rig.right.where('wrist'), bow, aspect).edge);
       }
     }
+    expect(most.tips).toBeLessThan(0.95);
+    expect(most.grip).toBeLessThan(0.95);
+    expect(most.wrist).toBeLessThan(0.97);
   });
 
-  test.each(POSITIONS.map(({ id, ko }) => ({ id: id as PositionId, ko })))(
-    '$ko: 왼손 시점이 손을 따라 올라가고 내려가서, 네 현의 손끝이 모두 화면 가운데에 든다',
-    ({ id }) => {
-      const view = viewOf('left', positionAnchor(id));
-      STRING_IDS.forEach((_, string) => {
+  test.each([...POSITIONS.map(({ id }) => id), 'p1f', 'p1b'])(
+    '%s: 왼손 시점이 손을 따라 올라가고 내려가서, 네 현의 손끝이 모두 화면 가운데에 든다',
+    (shape) => {
+      STRING_IDS.forEach((id, string) => {
+        const grip = `${id}-${shape}`;
         rig.place({
-          left: { position: id, string, lifts: [0, 0, 0, 0] },
+          left: { ...placeOf(grip), lifts: [0, 0, 0, 0] },
           bow: { string, place: 0.5, hop: 0 },
           arm: { string, place: 0.5 },
         });
-        for (const tip of tips()) expect(onScreen(tip, view, 1).edge).toBeLessThan(0.75);
+        for (const tip of tips()) expect(onScreen(tip, viewOf('left', leftAnchor([grip])), 1).edge).toBeLessThan(0.75);
       });
     },
   );
 
+  test('자리를 옮기는 곡에서는 손이 오가는 만큼 넓게 본다. 한 포지션에 머물면 그대로다', () => {
+    expect(leftAnchor(['D-p1', 'A-p1'])).toEqual({ point: new Vector3(), lean: 0, spread: 0 });
+    const [fourth, both] = [leftAnchor(['A-p4']), leftAnchor(['A-p1', 'A-p4'])];
+    expect(fourth.point.y).toBeLessThan(both.point.y); // 브릿지 쪽으로 내려간다
+    expect(both.point.y).toBeLessThan(0);
+    expect(both.spread).toBeGreaterThan(0.1);
+  });
+
   test('활 잡은 손을 가까이 보는 시점은 어느 현에서나 같은 모습이다(활이 기운 만큼 함께 돈다)', () => {
     const seen = STRING_IDS.map((_, string) => {
       rig.place({
-        left: { position: 'p1', string: 0, lifts: [1, 1, 1, 1] },
+        left: { string: 0, first: 2, stretch: 0, lifts: [1, 1, 1, 1] },
         bow: { string, place: 0.5, hop: 0 },
         arm: { string, place: 0.5 },
       });
@@ -122,7 +133,7 @@ describe('시점', () => {
   });
 
   test('시점을 옮기면 돌려 보던 각도와 거리는 그대로이고, 보던 것과의 자리도 같다', () => {
-    const anchor = { point: new Vector3(0.1, -0.2, 0.05), lean: 0.4 };
+    const anchor = { point: new Vector3(0.1, -0.2, 0.05), lean: 0.4, spread: 0 };
     const [from, to] = [viewOf('grip', FIXED), viewOf('grip', anchor)];
     carryView([from.position, from.target], FIXED, anchor);
     expect(from.position.distanceTo(to.position)).toBeLessThan(1e-9);

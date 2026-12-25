@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { noteInfoAt } from '../../lib/celloData';
+import { noteInfoAt, placementToNoteInfo } from '../../lib/celloData';
+import { readNote } from '../../lib/pieces';
 import type { PlannedNote } from '../performance/score';
 import { NoteSheet } from './NoteSheet';
 
@@ -75,6 +76,27 @@ describe('3D로 보다가 다른 운지를 고르면', () => {
     expect(scene.create).toHaveBeenCalledTimes(1);
     expect(shownIds()).toEqual([['A-p1-2']]);
   });
+});
+
+test('벌린 손은 그림이 없어, 작은 시트에서 바로 3D로 펼친다', async () => {
+  render(<NoteSheet info={placementToNoteInfo(readNote('C2f'))} onClose={() => undefined} />);
+  expect(screen.getByText('벌린 손은 그림 대신 3D로 보여 드려요.')).toBeInTheDocument();
+  expect(scene.create).not.toHaveBeenCalled();
+  fireEvent.click(chip('3D로 보기 · 약 2MB'));
+  await ready();
+  expect(scene.create.mock.calls[0][0]).toMatchObject({ plan: [{ assetId: 'C-p1f-2', grip: 'C-p1f' }] });
+  expect(
+    screen.getByRole('img', { name: /^C현 1포지션 앞벌림 2번 손가락\(중지\) 자리의 3D 모델/ }),
+  ).toBeInTheDocument();
+  expect(screen.queryByText('추천')).not.toBeInTheDocument();
+
+  // 같은 소리를 내는 닫힌 손의 운지로 바꾸면 그림으로도 볼 수 있다.
+  fireEvent.click(chip('C현 1포지션 3번'));
+  fireEvent.click(chip('그림으로 보기'));
+  expect(screen.getByRole('img', { name: 'C현 1포지션 3번 손가락(약지) 자리의 왼손 모양' })).toBeInTheDocument();
+  fireEvent.click(chip('C현 1포지션 앞벌림 2번'));
+  expect(screen.getByText('벌린 손은 그림 대신 3D로 보여 드려요.')).toBeInTheDocument();
+  expect(screen.queryByRole('group', { name: '그림 종류' })).not.toBeInTheDocument();
 });
 
 test('같은 보는 위치를 다시 누르면 처음 각도로 돌아간다', async () => {

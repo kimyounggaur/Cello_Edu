@@ -131,9 +131,16 @@
   height: clamp(260px, calc(100dvh - 400px), 620px);
 }
 
+/* 악보 한 줄이 함께 보일 때는 그만큼 낮춘다. */
+.piece-score + .hand-3d .scale-stage {
+  height: clamp(240px, calc(100vh - 460px), 620px);
+  height: clamp(240px, calc(100dvh - 460px), 620px);
+}
+
 /* 폰을 가로로 눕히면 위아래 막대 사이가 200px 남짓이다. 무대가 잘리지 않고 한눈에 들어오게 낮춘다. */
 @media (max-height: 480px) {
-  .scale-stage {
+  .scale-stage,
+  .piece-score + .hand-3d .scale-stage {
     height: max(180px, calc(100vh - 206px));
     height: max(180px, calc(100dvh - 206px));
   }

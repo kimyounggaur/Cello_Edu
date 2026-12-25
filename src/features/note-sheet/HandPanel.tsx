@@ -9,6 +9,7 @@ import {
   handImageUrl,
   handOptions,
   handPlaceLabel,
+  hasHandImage,
 } from '../../lib/hands';
 import { lazy3D } from '../hands3d/lazy3D';
 import './hand-panel.css';
@@ -42,6 +43,8 @@ export function HandPanel({
   const place = handPlaceLabel(selected.info);
   const alternatives = options.length - 1;
   const show3dNow = expanded && show3d;
+  const drawn = hasHandImage(selected.info);
+  const show3dLabel = `3D로 보기 · 약 ${HAND_3D_DOWNLOAD_MB}MB`;
 
   const switchOption = (id: string) => {
     setSelectedId(id);
@@ -57,7 +60,7 @@ export function HandPanel({
     <section className="hand-panel" data-expanded={expanded} aria-label="손 모양">
       {expanded && (
         <div className="hand-tools">
-          {!show3dNow && (
+          {!show3dNow && drawn && (
             <div className="chip-row" role="group" aria-label="그림 종류">
               {(Object.keys(VIEW_LABELS) as HandImageView[]).map((name) => (
                 <button
@@ -82,8 +85,8 @@ export function HandPanel({
             onFocus={HandViewer3D.preload}
             onClick={toggle3d}
           >
-            {show3dNow ? <ImageIcon size={16} aria-hidden /> : <Box size={16} aria-hidden />}
-            {show3dNow ? '그림으로 보기' : `3D로 보기 · 약 ${HAND_3D_DOWNLOAD_MB}MB`}
+            {show3dNow && drawn ? <ImageIcon size={16} aria-hidden /> : <Box size={16} aria-hidden />}
+            {!show3dNow ? show3dLabel : drawn ? '그림으로 보기' : '3D 접기'}
           </button>
         </div>
       )}
@@ -97,6 +100,26 @@ export function HandPanel({
               setNotice(message);
             }}
           />
+        ) : !drawn ? (
+          <div className="hand-image-error">
+            <p>벌린 손은 그림 대신 3D로 보여 드려요.</p>
+            {!expanded && (
+              <button
+                type="button"
+                className="chip"
+                onPointerEnter={HandViewer3D.preload}
+                onFocus={HandViewer3D.preload}
+                onClick={() => {
+                  setNotice(null);
+                  setShow3d(true);
+                  onExpandedChange(true);
+                }}
+              >
+                <Box size={16} aria-hidden />
+                {show3dLabel}
+              </button>
+            )}
+          </div>
         ) : failedUrl === imageUrl ? (
           <div className="hand-image-error" role="status">
             <p>손 모양 그림을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>
@@ -169,7 +192,7 @@ export function HandPanel({
                 onClick={() => switchOption(option.id)}
               >
                 {option.label}
-                {option.recommended && (
+                {option.recommended && !option.info.stretch && (
                   <>
                     {' '}
                     <span className="chip-tag">추천</span>

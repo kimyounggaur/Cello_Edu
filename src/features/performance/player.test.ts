@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { SCALES } from '../../lib/celloData';
+import { PIECES } from '../../lib/pieces';
+import { pieceNamed } from '../../test/cues';
 import { Player, REST_BEATS, SLOW_RATE, type SoundClock } from './player';
-import { planNote, planScale } from './score';
+import { planNote, planPiece } from './score';
+import { MOTION } from './timeline';
 
-const plan = planScale(SCALES[0]);
+const plan = planPiece(PIECES[0]);
 const hz = plan.map((note) => note.info.frequencyHz);
 
 interface Played {
@@ -211,6 +213,80 @@ describe('전체 듣기', () => {
   });
 });
 
+describe('음마다 길이가 다른 곡', () => {
+  const song = planPiece(pieceNamed('ode-to-joy'));
+  const starts = song.map((_, i) => song.slice(0, i).reduce((sum, { beats }) => sum + beats, 0));
+
+  test('적힌 박자대로 예약하고, 소리와 화면이 함께 간다', async () => {
+    const { sound, played } = fakeSound();
+    const player = new Player(song, sound);
+    player.setTempo(120, false);
+    player.toggle();
+    await run(0.1);
+    for (const i of [12, 13, 14, 15]) {
+      // 넷째 마디(한 박 반 · 반 박 · 두 박)와 그다음 음이 바뀌는 순간의 앞뒤
+      await run(played[0].start + starts[i] / 2 - 0.03 - performance.now() / 1000);
+      expect(player.getView().index).toBe(i - 1);
+      await run(0.06);
+      expect(player.getView()).toMatchObject({ index: i, phase: 'sounding' });
+    }
+    played.slice(0, 16).forEach((tone, i) => {
+      expect(tone.start - played[0].start, `${i + 1}번째 음`).toBeCloseTo(starts[i] / 2, 6);
+      expect(tone.end - tone.start, `${i + 1}번째 음`).toBeCloseTo(song[i].beats / 2, 6);
+    });
+  });
+
+  test('한 음씩 볼 때도 그 음의 길이만큼 켜고, 활은 곡에서 쓰는 자리를 쓴다', async () => {
+    const { sound, played } = fakeSound();
+    const player = new Player(song, sound);
+    player.setTempo(120, false);
+    const placeOf = async (index: number) => {
+      player.step(index);
+      await run(2);
+      const tone = played[played.length - 1];
+      expect(tone.end - tone.start).toBeCloseTo(song[index].beats / 2, 6);
+      return player.hands().state.bow.place;
+    };
+    const long = await placeOf(12); // 한 박 반, 내림활
+    const short = await placeOf(13); // 반 박, 올림활
+    expect(long).toBeGreaterThan(short);
+    expect(short).toBeGreaterThan(0.08);
+  });
+
+  test('끝까지 켜면 모든 박을 지나고 멈춘다. 되풀이는 한 박 쉬고 시작한다', async () => {
+    const short = planPiece(pieceNamed('airplane'));
+    const total = short.reduce((sum, { beats }) => sum + beats, 0);
+    const { sound, played } = fakeSound();
+    const player = new Player(short, sound);
+    player.setTempo(120, false);
+    player.setLoop(true);
+    player.toggle();
+    await run((total + REST_BEATS) / 2 + 0.4);
+    expect(played[short.length].start - played[0].start).toBeCloseTo((total + REST_BEATS) / 2, 6);
+    expect(player.getView()).toMatchObject({ status: 'playing', index: 0, phase: 'sounding' });
+    player.setLoop(false);
+    await run(total / 2 + 1);
+    expect(player.getView()).toMatchObject({ status: 'ended', index: short.length - 1, phase: 'done' });
+  });
+});
+
+test('포지션을 옮길 때는 소리를 먼저 멈추고, 다음 음은 제때 시작한다', async () => {
+  const shift = planPiece(pieceNamed('shift-first-fourth'));
+  const { sound, played } = fakeSound();
+  const player = new Player(shift, sound);
+  player.setTempo(60, false);
+  player.toggle();
+  await run(9);
+  expect(played).toHaveLength(8);
+  played.slice(1).forEach((tone, i) => {
+    expect(tone.start - played[i].start).toBeCloseTo(1, 6);
+    const silence = tone.start - played[i].end;
+    const same = shift[i].grip === shift[i + 1].grip;
+    if (same) expect(silence).toBeCloseTo(0, 6);
+    else expect(silence).toBeCloseTo(MOTION.shift + 5 * MOTION.semitone + MOTION.early, 6);
+  });
+});
+
 describe('한 음씩', () => {
   test('다음 음은 그 음 하나만 켜고 멈춘다', async () => {
     const { sound, played } = fakeSound();
@@ -315,7 +391,7 @@ describe('멈추기와 바꾸기', () => {
     const player = new Player(plan, sound);
     player.toggle();
     await run(1);
-    player.setPlan(planScale(SCALES[2]));
+    player.setPlan(planPiece(PIECES[2]));
     expect(player.getView().status).toBe('idle');
     expect(player.hands().state.bow.to).toBe('D');
   });
