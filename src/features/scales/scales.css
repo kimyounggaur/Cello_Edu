@@ -120,6 +120,7 @@
 
 .piece-note strong {
   font-size: 1rem;
+  white-space: nowrap;
 }
 
 .piece-note span {
@@ -186,6 +187,12 @@
     font-size: 0.93rem;
   }
 
+  /* 반 박짜리 좁은 칸에도 "파♯"이 들어가게 */
+  .piece-note strong {
+    font-size: 0.88rem;
+    letter-spacing: -0.05em;
+  }
+
   .scales-page .hand-3d .chip-row {
     gap: 6px;
   }
@@ -205,6 +212,10 @@
 
   .now-name {
     font-size: 1.8rem;
+  }
+
+  .piece-score[data-roomy='true'] {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .player-card {
