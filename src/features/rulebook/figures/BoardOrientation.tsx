@@ -5,7 +5,7 @@ import { makeBoard } from './geo';
 const TOP = 80;
 const BOTTOM = 268;
 
-/** 연주자 시점의 지판: 왼쪽부터 C·G·D·A, 위가 너트(낮은 음), 아래로 갈수록 높은 소리. */
+/** 앞에서 마주 본 지판: 왼쪽부터 C·G·D·A(연주자가 내려다보면 거꾸로 A·D·G·C), 위가 너트(낮은 음), 아래로 갈수록 높은 소리. */
 export function BoardOrientation() {
   const g = makeBoard({
     cx: 168,
@@ -19,8 +19,8 @@ export function BoardOrientation() {
   });
   return (
     <Svg h={292}>
-      <Chip x={168} y={14} w={116} tone="dim">
-        연주자 시점
+      <Chip x={168} y={14} w={132} tone="dim">
+        정면에서 본 지판
       </Chip>
 
       {STRINGS.map((string, index) => (

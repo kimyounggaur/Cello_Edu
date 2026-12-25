@@ -253,16 +253,46 @@ describe('한 음씩', () => {
     expect(player.getView().index).toBe(7);
   });
 
-  test('앞의 음에서 손이 이어진다: 시작할 때 앞 음의 손 틀에 있다', async () => {
+  test('소리가 나기 전에는 첫 음의 자리로 가는 길을 알려 주고, 소리가 나면 거둔다', async () => {
     const { sound } = fakeSound();
     const player = new Player(plan, sound);
+    player.setTempo(60, false);
     player.setHands({ lead: 0.45, reduce: false });
     player.step(3); // C현 4번
-    await run(2);
+    await run(3);
+    expect(player.hands().reach).toBeUndefined();
     player.step(4); // G현 개방현
-    const { state } = player.hands();
-    expect(state.bow.from).toBe('C');
-    expect(state.lifts).toEqual([0, 0, 0, 0]);
+    const { reach, epoch } = player.hands();
+    expect(reach?.passed).toBeCloseTo(0);
+    expect(reach?.goal).toMatchObject({ sounding: 'G', bow: { to: 'G' }, lifts: [1, 1, 1, 1] });
+    await run(0.4);
+    expect(player.hands().reach?.passed).toBeGreaterThan(0.2);
+    expect(player.hands().reach?.total).toBe(reach?.total);
+    await run(1);
+    expect(player.hands()).toMatchObject({ epoch, state: { sounding: 'G' } });
+    expect(player.hands().reach).toBeUndefined();
+  });
+
+  test('손이 멀리 가야 하면 그만큼 기다렸다가 소리를 낸다', async () => {
+    const { sound, played } = fakeSound();
+    const player = new Player(plan, sound);
+    player.setTempo(60, false);
+    /** 누르고 나서 소리가 나기까지 */
+    const waitFor = async (index: number) => {
+      const pressed = performance.now() / 1000;
+      player.step(index);
+      await run(3);
+      return played[played.length - 1].start - pressed;
+    };
+    player.setHands({ lead: 0.45, reduce: false });
+    expect(await waitFor(0)).toBeCloseTo(0.5, 1); // 처음 자세가 곧 첫 음의 자리다
+    expect(await waitFor(0)).toBeCloseTo(1, 1); // 활끝까지 그은 활을 프로그 쪽으로 도로 가져간다
+    expect(await waitFor(7)).toBeCloseTo(0.7, 1); // 활은 그 자리에서 옆 현으로 기울기만 한다
+    player.setHands({ lead: 0, reduce: false }); // 3D를 닫으면
+    expect(await waitFor(0)).toBeCloseTo(0.05, 1);
+    player.setHands({ lead: 0.45, reduce: true }); // 모션 줄이기: 움직임이 없으니 더 기다릴 까닭도 없다
+    expect(await waitFor(7)).toBeCloseTo(0.5, 1);
+    expect(player.hands().reach).toBeUndefined();
   });
 });
 

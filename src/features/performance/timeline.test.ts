@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { SCALES, noteInfoAt } from '../../lib/celloData';
 import { planNote, planScale } from './score';
-import { type Cue, MOTION, bowing, handsAt, strokeOf } from './timeline';
+import { type Cue, MOTION, bowing, handsAt, reachSeconds, strokeOf } from './timeline';
 
 const TEMPOS = [48, 76, 132];
 const FRAME = 1 / 60; // 화면 한 장면(초)
@@ -73,6 +73,24 @@ describe.each(cases)('$name', ({ cues, beat }) => {
     expect(changes).toBe(1);
   });
 
+  test('활은 두 음 가운데 짧은 쪽의 70% 동안(길어도 0.9초) 천천히 옆 현으로 기운다', () => {
+    const change = cues.findIndex(({ note }, i) => i > 0 && note.info.string.id !== cues[i - 1].note.info.string.id);
+    const half = Math.min(MOTION.tilt.most, MOTION.tilt.share * beat) / 2;
+    const tilt = (away: number) => at(change * beat + away).bow.tilt;
+    expect([tilt(-half - 0.001), tilt(half + 0.001)]).toEqual([1, 1]); // 앞에서는 앞 현에, 뒤에서는 다음 현에 온전히
+    expect(tilt(-half + 0.02)).toBeLessThan(0.05);
+    expect(tilt(half - 0.02)).toBeGreaterThan(0.95);
+  });
+
+  test('오른팔은 활보다 조금 먼저 간다', () => {
+    for (let t = 0; t < cues.length * beat; t += 0.05) {
+      const [{ arm }, { bow }] = [at(t), at(t + MOTION.ahead)];
+      expect([arm.from, arm.to]).toEqual([bow.from, bow.to]);
+      expect(arm.place).toBeCloseTo(bow.place, 9);
+      expect(arm.tilt).toBeCloseTo(bow.tilt, 9);
+    }
+  });
+
   test('화면 한 장면 사이에 손이 건너뛰지 않는다', () => {
     let previous = at(-0.5);
     for (let t = -0.5; t < cues.length * beat; t += FRAME) {
@@ -96,6 +114,27 @@ describe('모션 줄이기', () => {
         expect(state.grip).toMatchObject({ to: note.grip, travel: 1 });
         expect(state.bow).toEqual({ from: note.info.string.id, to: note.info.string.id, tilt: 1, place: 0.5, hop: 0 });
       }
+  });
+});
+
+describe('새 음을 켜러 가는 시간', () => {
+  const [low, , , , near] = planScale(SCALES[0]); // C현 개방현, G현 개방현. 둘 다 내림활이다
+  const [far] = planNote(noteInfoAt('A', 0));
+  const { from: heel, to: tip } = strokeOf(low, 0.8);
+  const bowAt = (string: 'C' | 'G' | 'D' | 'A', place: number) => ({
+    from: string,
+    to: string,
+    tilt: 1,
+    place,
+    hop: 0,
+  });
+
+  test('활이 이미 그 자리에 있으면 짧고, 옆 현이면 조금 더, 활을 들어 옮겨야 하면 가장 길다', () => {
+    const { near: soon, beside, far: long } = MOTION.reach;
+    expect(reachSeconds(bowAt('C', heel), low, 0.8)).toBe(soon);
+    expect(reachSeconds(bowAt('C', heel), near, 0.8)).toBe(beside);
+    expect(reachSeconds(bowAt('C', heel), far, 0.8)).toBe(long); // 세 줄 떨어진 현
+    expect(reachSeconds(bowAt('C', tip), low, 0.8)).toBe(long); // 활끝에서 프로그까지
   });
 });
 

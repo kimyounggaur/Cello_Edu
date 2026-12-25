@@ -12,10 +12,7 @@ export interface PlannedNote {
   info: NoteInfo;
   /** 운지 id. 예) `C-p1-3` */
   assetId: string;
-  /**
-   * 왼손이 유지하는 손 틀. 같은 틀에서는 손바닥이 움직이지 않고 손가락만 오르내린다.
-   * 3D 모델에 든 현별 손 틀(`C-p1`)이거나, 음 하나만 보여 줄 때는 그 운지(`A-p2-2`) 자신이다.
-   */
+  /** 왼손이 유지하는 손 틀. `{현}-{포지션}`(예: `C-p1`). 같은 틀에서는 손바닥이 움직이지 않고 손가락만 오르내린다. */
   grip: string;
   bow: BowDirection;
 }
@@ -41,8 +38,8 @@ export function planScale(scale: Scale): PlannedNote[] {
   }));
 }
 
-/** 음 하나를 내림활로 켠다. 손바닥은 그 운지의 정지 자세 그대로 둔다. */
+/** 음 하나를 내림활로 켠다. 개방현은 1포지션에 둔 손으로 켠다. */
 export function planNote(info: NoteInfo): PlannedNote[] {
-  const assetId = handAssetId(info);
-  return [{ info, assetId, grip: assetId, bow: 'down' }];
+  const position = info.position.id === 'open' ? 'p1' : info.position.id;
+  return [{ info, assetId: handAssetId(info), grip: `${info.string.id}-${position}`, bow: 'down' }];
 }

@@ -1,12 +1,13 @@
 import { Arrow, Badge, Chip, Svg, Txt } from './svg';
 
 const STAGE = { x: 10, y: 10, w: 300, h: 170 };
-const CAMERA_X = [72, 138, 204, 270];
+const CAMERA_X = [65, 124, 183, 237, 291];
+const CAMERA_W = [52, 58, 52, 48, 52];
 /**
  * "보는 위치" 칩의 글자. 앱의 HAND_CAMERAS(hands3d/views)와 같은 이름·순서다.
  * views는 three.js를 끌어오기 때문에 룰북(첫 화면 번들)에서는 가져오지 않고, 같은지는 테스트가 대조한다.
  */
-const CAMERA_LABELS = ['왼손', '오른손', '양손', '전체'] as const;
+const CAMERA_LABELS = ['왼손', '오른손', '양손', '전체', '내 눈'] as const;
 
 /** 체크 표시가 된 작은 상자(앱의 "소리 나는 현" · "오른손·활" 스위치). */
 function Check({ x, y }: { x: number; y: number }) {
@@ -54,13 +55,20 @@ export function Viewer3DControls() {
       {CAMERA_LABELS.map((label, index) =>
         index === 0 ? (
           <g key={label}>
-            <rect x={CAMERA_X[index] - 29} y={240} width={58} height={24} rx={12} className="fl c-acc" />
+            <rect
+              x={CAMERA_X[index] - CAMERA_W[index] / 2}
+              y={240}
+              width={CAMERA_W[index]}
+              height={24}
+              rx={12}
+              className="fl c-acc"
+            />
             <Txt x={CAMERA_X[index]} y={256.5} size={12.5} tone="bg">
               {label}
             </Txt>
           </g>
         ) : (
-          <Chip key={label} x={CAMERA_X[index]} y={252} w={58} h={24} tone="ink" size={12.5}>
+          <Chip key={label} x={CAMERA_X[index]} y={252} w={CAMERA_W[index]} h={24} tone="ink" size={12.5}>
             {label}
           </Chip>
         ),

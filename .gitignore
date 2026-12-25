@@ -17,3 +17,6 @@ test-results/
 Thumbs.db
 
 .vercel
+
+# 손 자세를 푸는 파이썬
+__pycache__/

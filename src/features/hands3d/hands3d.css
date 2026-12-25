@@ -35,6 +35,51 @@
   cursor: grabbing;
 }
 
+/* 왼손 위에 얹는 글자. 바탕이 살색이든 검은 지판이든 읽히게, 두 테마에서 같은 색을 쓴다. */
+.hand-3d-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hand-3d-labels b {
+  position: absolute;
+  top: 0;
+  left: 0;
+  line-height: 1;
+}
+
+.hand-3d-labels [hidden] {
+  display: none;
+}
+
+.hand-3d-finger {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  color: #1a140c;
+  background: #e6cb7e;
+  box-shadow: 0 0 0 2px #13100c;
+  font-size: 13px;
+}
+
+.hand-3d-string {
+  color: #f4ecd8;
+  font-size: 14px;
+  text-shadow:
+    0 0 3px #000,
+    0 0 6px #000,
+    0 1px 2px #000;
+}
+
+.hand-3d-string.glowing {
+  color: #e6cb7e;
+  font-size: 17px;
+}
+
 .hand-3d-status {
   position: absolute;
   inset: 0;

@@ -4,7 +4,9 @@
  * 규칙(강사 연주로 고칠 때는 MOTION의 숫자를 바꾼다)
  *  - 왼손이 활보다 조금 먼저다. 새로 누를 손가락은 소리가 나기 직전에 닿고, 뗄 손가락은 그 음이 끝날 때까지 누르고 있다.
  *  - 한 현 안에서는 손 틀이 움직이지 않는다. 현이 바뀔 때만 손 전체가 옆으로 옮겨 간다.
- *  - 활은 한 음에 한 번 긋고, 소리가 바뀌는 순간에 방향이 바뀐다. 현을 바꿀 때는 그 순간 두 현에 함께 닿는다.
+ *  - 활은 한 음에 한 번 긋고, 소리가 바뀌는 순간에 방향이 바뀐다.
+ *  - 현을 바꿀 때는 오른팔이 소리보다 먼저 기울기 시작해서, 소리가 바뀌는 순간 활이 두 현에 함께 닿는다.
+ *  - 활이 방향을 바꿀 때는 팔이 손보다 조금 먼저 돌아서고, 손목이 그 차이를 받아 준다.
  */
 import type { StringId } from '../../lib/celloData';
 import type { PlannedNote } from './score';
@@ -21,8 +23,12 @@ export const MOTION = {
   raise: 0.15,
   /** 손 틀을 옆 현으로 옮기는 시간 */
   travel: 0.28,
-  /** 활을 옆 현으로 기울이는 시간. 가운데가 소리가 바뀌는 순간이다. */
-  tilt: 0.24,
+  /** 활을 옆 현으로 기울이는 시간: 두 음 가운데 짧은 쪽 길이의 share배, 길어도 most초. 가운데가 소리가 바뀌는 순간이다. */
+  tilt: { share: 0.7, most: 0.9 },
+  /** 활을 떨어진 현으로 들어서 옮기는 시간 */
+  leap: 0.24,
+  /** 팔이 활보다 먼저 가는 시간 */
+  ahead: 0.07,
   /** 활 빠르기: 1초에 활털 길이의 몇 배를 긋는지 */
   bowSpeed: 0.68,
   /** 한 음에 쓰는 활의 길이(활털 길이 = 1) */
@@ -32,6 +38,8 @@ export const MOTION = {
   ramp: 0.12,
   /** 누른 손가락 옆의 뜬 손가락이 딸려 내려오는 정도 */
   drag: 0.2,
+  /** 음을 새로 켤 때 두 손이 그 자리로 가는 시간: 제자리에서 바로 · 옆 현으로 · 활을 들어 멀리 */
+  reach: { near: 0.4, beside: 0.65, far: 0.95 },
 } as const;
 
 /** 연주 순서에 놓인 음 하나. 시각의 단위는 박이다. */
@@ -41,20 +49,28 @@ export interface Cue {
   end: number;
 }
 
-type Lifts = [number, number, number, number];
+export type Lifts = [number, number, number, number];
+
+/**
+ * 활: from 현에서 to 현으로 tilt(0~1)만큼 기운 상태. 0.5에서 두 현에 함께 닿는다.
+ * place는 활털의 어디가 현에 닿는지(0 = 프로그 쪽 끝, 1 = 활끝 쪽 끝), hop은 현에서 떠오른 정도(0~1).
+ */
+export interface BowState {
+  from: StringId;
+  to: StringId;
+  tilt: number;
+  place: number;
+  hop: number;
+}
 
 export interface HandsState {
   /** 왼손 손 틀: from에서 to로 travel(0~1)만큼 옮겨 간 자리 */
   grip: { from: string; to: string; travel: number };
   /** 손가락 1~4번이 들린 정도. 0 = 현을 누름, 1 = 제자리 위에 떠 있음 */
   lifts: Lifts;
-  /** 현이 눌려 꺾인 모양: 운지 from과 to 사이의 mix(0~1) */
-  strings: { from: string; to: string; mix: number };
-  /**
-   * 활: from 현에서 to 현으로 tilt(0~1)만큼 기운 상태. 0.5에서 두 현에 함께 닿는다.
-   * place는 활털의 어디가 현에 닿는지(0 = 프로그 쪽 끝, 1 = 활끝 쪽 끝), hop은 현에서 떠오른 정도(0~1).
-   */
-  bow: { from: StringId; to: StringId; tilt: number; place: number; hop: number };
+  bow: BowState;
+  /** 조금 뒤(MOTION.ahead)의 활. 오른팔과 손목은 이것을 따라가서 손보다 먼저 돌아선다. */
+  arm: BowState;
   /** 지금 울리는 현. 켜고 나서 멈춰 있으면 마지막으로 켠 현이다(어느 현의 음인지 알아볼 수 있게). */
   sounding: StringId | null;
 }
@@ -84,6 +100,22 @@ export function bowing(x: number, ramp: number = MOTION.ramp) {
 export function strokeOf(note: PlannedNote, seconds: number) {
   const half = Math.min(MOTION.maxStroke, Math.max(MOTION.minStroke, MOTION.bowSpeed * seconds)) / 2;
   return note.bow === 'down' ? { from: 0.5 - half, to: 0.5 + half } : { from: 0.5 + half, to: 0.5 - half };
+}
+
+const ORDER: StringId[] = ['C', 'G', 'D', 'A'];
+/** 두 현이 몇 줄 떨어져 있는지 */
+export const stringsApart = (a: StringId, b: StringId) => Math.abs(ORDER.indexOf(a) - ORDER.indexOf(b));
+
+/**
+ * 멈춰 있던 두 손이 음 하나를 새로 켜러 갈 때, 소리가 나기 전에 드는 시간(초).
+ * @param now 지금 활의 상태
+ * @param seconds 켤 음의 길이
+ */
+export function reachSeconds(now: BowState, note: PlannedNote, seconds: number) {
+  const { near, beside, far } = MOTION.reach;
+  const apart = stringsApart(now.to, note.info.string.id);
+  if (apart > 1 || Math.abs(now.place - strokeOf(note, seconds).from) > 0.12) return far;
+  return apart > 0 ? beside : near;
 }
 
 /** 초로 바꾼 순서. 아래 계산은 모두 이것을 쓴다. */
@@ -153,23 +185,17 @@ function liftsAt(beats: Beat[], t: number, reduce: boolean): Lifts {
   return lifts.map((lift, i) => (i === 0 ? lift : Math.min(lift, 1 - MOTION.drag * (1 - lifts[i - 1])))) as Lifts;
 }
 
-/** 현은 손가락이 닿는 순간 꺾이고, 뗄 때 펴진다. 두세 장면에 걸쳐 바뀐다. */
-function stringsAt(beats: Beat[], t: number, reduce: boolean): HandsState['strings'] {
-  const blend = 0.04;
-  let strings = { from: beats[0].note.assetId, to: beats[0].note.assetId, mix: 1 };
-  for (let i = 1; i < beats.length; i += 1) {
-    const [previous, next] = [beats[i - 1], beats[i]];
-    const higher =
-      next.note.info.finger >
-      (next.note.info.string.id === previous.note.info.string.id ? previous.note.info.finger : 0);
-    const touch = higher ? next.start - MOTION.early : previous.end + blend;
-    const mix = reduce ? Number(t >= next.start) : clamp01(ease(touch - blend, touch, t));
-    if (mix > 0) strings = { from: previous.note.assetId, to: next.note.assetId, mix };
-  }
-  return strings;
+/** 두 음 사이에서 활이 다른 현으로 넘어가는 동안. 음과 음 사이가 비었으면 그 사이에, 이어졌으면 소리가 바뀌는 순간을 가운데에 두고 옮긴다. */
+function tiltWindow(previous: Beat, next: Beat): [number, number] {
+  if (next.start - previous.end > 1e-6) return [previous.end, next.start];
+  const { share, most } = MOTION.tilt;
+  const shorter = Math.min(previous.end - previous.start, next.end - next.start);
+  const neighbours = stringsApart(previous.note.info.string.id, next.note.info.string.id) === 1;
+  const half = (neighbours ? Math.min(most, share * shorter) : MOTION.leap) / 2;
+  return [next.start - half, next.start + half];
 }
 
-function bowAt(beats: Beat[], t: number, reduce: boolean): HandsState['bow'] {
+function bowAt(beats: Beat[], t: number, reduce: boolean): BowState {
   const index = indexAt(beats, t);
   const [beat, next] = [beats[index], beats[index + 1]];
   const string = beat.note.info.string.id;
@@ -191,10 +217,7 @@ function bowAt(beats: Beat[], t: number, reduce: boolean): HandsState['bow'] {
     [beat, next],
   ]) {
     if (!previous || !following || previous.note.info.string.id === following.note.info.string.id) continue;
-    const resting = following.start - previous.end > MOTION.tilt;
-    const [from, to] = resting
-      ? [previous.end, following.start]
-      : [following.start - MOTION.tilt / 2, following.start + MOTION.tilt / 2];
+    const [from, to] = tiltWindow(previous, following);
     if (t <= from || t >= to) continue;
     return {
       from: previous.note.info.string.id,
@@ -225,8 +248,8 @@ export function handsAt(cues: readonly Cue[], beat: number, secondsPerBeat: numb
   return {
     grip: gripAt(beats, t, reduce),
     lifts: liftsAt(beats, t, reduce),
-    strings: stringsAt(beats, t, reduce),
     bow: bowAt(beats, t, reduce),
+    arm: bowAt(beats, t + (reduce ? 0 : MOTION.ahead), reduce),
     sounding: now ? now.note.info.string.id : null,
   };
 }

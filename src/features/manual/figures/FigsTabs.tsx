@@ -476,15 +476,19 @@ export function ScalesStageFig() {
   const crop = { x: 14, y: 0, w: 332, h: 452 };
   const stage = { x: 31, y: 62, w: 298 };
   const strings = [96, 107, 118, 129];
-  /** 손가락 하나: 오른쪽(손바닥)에서 뻗어 나와 끝이 x에 놓인다. */
+  /** 손가락 하나: 오른쪽(손바닥)에서 뻗어 나와 끝이 x에 놓인다. 누른 손가락에는 앱처럼 번호를 붙인다. */
   const finger = (n: number, x: number, y: number) => (
     <g key={n}>
       <line x1={x + 9} y1={y} x2={206} y2={y + 3} stroke="#7a5638" strokeWidth={25} strokeLinecap="round" />
       <line x1={x + 9} y1={y} x2={206} y2={y + 3} stroke="#d9b48f" strokeWidth={22} strokeLinecap="round" />
-      <circle cx={x + 6} cy={y} r={9.5} fill="#f4ecd8" />
-      <text x={x + 6} y={y + 4} textAnchor="middle" fontSize={11} fontWeight={900} fill="#211a12">
-        {n}
-      </text>
+      {n < 4 && (
+        <>
+          <circle cx={x - 18} cy={y} r={10} fill="#e6cb7e" stroke="#13100c" strokeWidth={2} />
+          <text x={x - 18} y={y + 4} textAnchor="middle" fontSize={11.5} fontWeight={900} fill="#1a140c">
+            {n}
+          </text>
+        </>
+      )}
     </g>
   );
   return (
@@ -497,7 +501,7 @@ export function ScalesStageFig() {
             items={[
               [1, 46, 78],
               [2, 46, 236],
-              [3, 316, 362],
+              [3, 326, 338],
             ]}
           />
         )}
@@ -563,6 +567,8 @@ export function ScalesStageFig() {
           <line key={x} x1={x} y1={220} x2={x} y2={300} stroke="#e8dcc0" strokeWidth={1} />
         ))}
         <line x1={92} y1={284} x2={322} y2={274} stroke="#b3601a" strokeWidth={4} strokeLinecap="round" />
+        <path d="M 62 226 q 0 22 26 38" fill="none" stroke="#4a5d85" strokeWidth={26} />
+        <line x1={86} y1={262} x2={102} y2={280} stroke="#d9b48f" strokeWidth={17} />
         <circle cx={104} cy={282} r={15} fill="#d9b48f" />
         <path
           d="M 150 252 h -48 m 9 -8 l -10 8 l 10 8"
@@ -575,17 +581,17 @@ export function ScalesStageFig() {
           내림활
         </text>
         {/* 보는 위치 */}
-        {(['왼손', '오른손', '양손', '전체'] as const).map((label, index) => (
+        {(['왼손', '오른손', '양손', '전체', '내 눈'] as const).map((label, index) => (
           <g key={label}>
             <rect
-              x={[31, 94, 169, 232][index]}
+              x={[27, 84, 153, 210, 267][index]}
               y={340}
-              width={[55, 67, 55, 55][index]}
+              width={[53, 65, 53, 53, 57][index]}
               height={44}
               rx={22}
               className={label === '양손' ? 'm-active' : 'm-btn'}
             />
-            <Txt x={[58.5, 127.5, 196.5, 259.5][index]} y={367} size={13.6} weight={800}>
+            <Txt x={[53.5, 116.5, 179.5, 236.5, 295.5][index]} y={367} size={13} weight={800}>
               {label}
             </Txt>
           </g>
