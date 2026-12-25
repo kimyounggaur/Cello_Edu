@@ -40,7 +40,7 @@ describe.each(
   const end = cues[cues.length - 1].end * beat;
 
   test('소리가 나는 내내 누르는 손끝은 제자리에, 활털은 그 현에만 닿아 있다', () => {
-    // 닿는 자리를 정하는 살만 골라 재면 빠르다.
+    // 살을 절반만 골라 재면 빠르다. 그만큼 거칠어서(0.27mm까지) 모두 잰 값(0.1mm까지)보다 크게 나온다.
     const pads = stage.tips.map((flesh) => flesh.filter((_, i) => i % 2 === 0));
     cues.forEach(({ note, start }, i) => {
       const string = note.info.string.id;
@@ -54,7 +54,7 @@ describe.each(
           if (lift > 0) return;
           const finger = (f + 1) as 1 | 2 | 3 | 4;
           if (moving(grip)) expect(sameSpot(grip.from, grip.to, finger), `${when} ${finger}번`).toBe(true);
-          expect(stage.missOf(grip.to, finger, pads[f]), `${when} ${finger}번`).toBeLessThan(0.35);
+          expect(stage.missOf(grip.to, finger, pads[f]), `${when} ${finger}번`).toBeLessThan(0.3);
         });
         const { depth, along } = stage.hairOn(string);
         expect(Math.abs(depth), `${when} 켜는 현`).toBeLessThan(0.5);
@@ -96,8 +96,8 @@ describe('손을 벌리고 오므리는 동안', () => {
     for (let t = first; t < last; t += 0.07) {
       const { grip } = play(cues, t * beat, beat);
       if (!moving(grip)) continue;
-      expect(stage.thumbGap(), `${grip.from} → ${grip.to} ${grip.travel.toFixed(2)}`).toBeGreaterThan(-2);
-      expect(stage.thumbGap(), `${grip.from} → ${grip.to} ${grip.travel.toFixed(2)}`).toBeLessThan(1);
+      expect(stage.thumbGap(), `${grip.from} → ${grip.to} ${grip.travel.toFixed(2)}`).toBeGreaterThan(-1.6);
+      expect(stage.thumbGap(), `${grip.from} → ${grip.to} ${grip.travel.toFixed(2)}`).toBeLessThan(0.4);
     }
   });
 
@@ -137,29 +137,26 @@ describe('포지션을 옮기는 동안(I ↔ IV)', () => {
         play(cues, t, beat);
         const when = `${i + 1}번째 이동, ${t.toFixed(2)}초`;
         // 엄지는 목 뒤를 스치고, 손과 아래팔은 몸통을 비켜 간다.
-        expect(stage.thumbGap(), when).toBeGreaterThan(-2);
-        expect(stage.thumbGap(), when).toBeLessThan(1);
-        const [thumb, tip, elbow] = [
-          'thumb-tip',
-          `${['index', '', '', 'pinky'][finger - 1]}-finger-tip`,
-          'forearm',
-        ].map((joint) => rig.left.where(joint).y * 1000);
-        return { thumb, tip, elbow, ...stage.aboveString(id, finger) };
+        expect(stage.thumbGap(), when).toBeGreaterThan(-1.6);
+        expect(stage.thumbGap(), when).toBeLessThan(0.4);
+        const [thumb, tip, arm] = ['thumb-tip', `${['index', '', '', 'pinky'][finger - 1]}-finger-tip`, 'forearm'].map(
+          (joint) => rig.left.where(joint).y * 1000,
+        );
+        return { thumb, tip, arm, ...stage.aboveString(id, finger) };
       });
       // 힘을 뺀 손가락은 현에서 떨어지지도, 현을 누르지도 않는다.
       const skimming = path.slice(3, -2);
       for (const { height, aside } of skimming) {
-        expect(height).toBeGreaterThan(-1);
-        expect(height).toBeLessThan(1.2);
+        expect(Math.abs(height)).toBeLessThan(0.8);
         expect(aside).toBeLessThan(2.5);
       }
-      const way = (key: 'thumb' | 'tip' | 'elbow') => Math.abs(path[path.length - 1][key] - path[0][key]);
+      const way = (key: 'thumb' | 'tip' | 'arm') => Math.abs(path[path.length - 1][key] - path[0][key]);
       expect(way('tip')).toBeGreaterThan(120);
-      expect(way('thumb')).toBeGreaterThan(95); // 4포지션의 엄지는 목이 휘기 시작하는 곳에서 멈춘다
-      expect(way('elbow')).toBeGreaterThan(40);
+      expect(way('thumb')).toBeGreaterThan(110); // 4포지션의 엄지는 목이 휘기 시작하는 곳에서 멈춘다
+      expect(way('arm')).toBeGreaterThan(95);
       // 셋이 같은 때에 간다: 손끝이 절반을 갔을 때 엄지와 팔도 절반쯤이다.
       const half = path.findIndex(({ tip }) => Math.abs(tip - path[0].tip) >= way('tip') / 2);
-      for (const key of ['thumb', 'elbow'] as const) {
+      for (const key of ['thumb', 'arm'] as const) {
         const share = Math.abs(path[half][key] - path[0][key]) / way(key);
         expect(share, key).toBeGreaterThan(0.3);
         expect(share, key).toBeLessThan(0.75);
