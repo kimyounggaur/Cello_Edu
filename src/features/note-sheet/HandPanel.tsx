@@ -102,7 +102,7 @@ export function HandPanel({
           />
         ) : !drawn ? (
           <div className="hand-image-error">
-            <p>벌린 손은 그림 대신 3D로 보여 드려요.</p>
+            <p>벌린 손은 3D로만 볼 수 있어요.</p>
             {!expanded && (
               <button
                 type="button"
